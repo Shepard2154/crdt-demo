@@ -6,8 +6,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { test } from 'node:test';
 import { HocuspocusProvider } from '@hocuspocus/provider';
 import { Doc } from 'yjs';
-import { createServer } from '../server.mjs';
-import { createIdentityLookup } from '../users.mjs';
+import { createServer } from '../src/server.mjs';
+import { createIdentityLookup } from '../src/users.mjs';
 import { accessTokenSecret, signAccessToken } from './auth-fixture.mjs';
 
 const identity = createIdentityLookup({ accessTokenSecret });
@@ -33,7 +33,7 @@ test('two editors merge, then a new client restores the saved text', { timeout: 
     const text = document.getText('body');
     assert.equal(text.toString(), '');
     const provider = new HocuspocusProvider({
-      url: 'ws://127.0.0.1:' + server.httpServer.address().port,
+      url: 'ws://127.0.0.1:' + server.httpServer.address().port + '/hocuspocus',
       name: id,
       document,
       token: accessToken,

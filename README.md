@@ -1,16 +1,15 @@
 # Сервер синхронизации JSON-документов
 
-Сервер заменяет `original_server.js`: поддерживает обычный y-websocket на `ws://host:1234/<document-id>` и Hocuspocus на `ws://host:1234/hocuspocus`. Оба входа работают с одним Y.Doc и одной PostgreSQL. Демоклиент находится на `http://host:1234/?doc=demo`.
+Сервер использует Hocuspocus на `ws://host:1234/hocuspocus` для синхронизации Y.Doc с сохранением в PostgreSQL. Демоклиент находится на `http://host:1234/?doc=demo`.
 
 ## Развёртывание через Docker Compose
 
 ```sh
-npm run download
-npm ci --offline --cache ./.npm-cache --no-audit --no-fund
+npm ci --cache ./.npm-cache --no-audit --no-fund
 npm run build
 cp postgres.env.example postgres.env
 # Заполнить POSTGRES_PASSWORD, ACCESS_TOKEN_SECRET и RESTORER_USERNAMES.
-# Заменить TODO с адресом исходных документов в config.mjs.
+# Заменить TODO с адресом исходных документов в src/config.mjs.
 docker compose --env-file postgres.env up -d --build
 ```
 
@@ -20,9 +19,9 @@ Compose поднимает сервер и PostgreSQL. Рабочие докум
 
 Фронтенд получает `accessToken` у HTTP-сервиса авторизации и передаёт серверу. Сервер проверяет подпись JWT HS256 общим ключом `ACCESS_TOKEN_SECRET`, затем извлекает `username`. Значение ключа должно совпадать с ключом сервиса авторизации и содержать не менее 32 байт UTF-8. Если в токене есть `exp` или `nbf`, сервер проверяет срок действия. Неподписанные, изменённые и просроченные токены отклоняются. Общие токены редактора/проверяющего и JSON-файл пользователей больше не используются.
 
-Роль `restorer` получают пользователи из `RESTORER_USERNAMES` (имена через запятую, регистр учитывается); остальные аутентифицированные пользователи получают `editor`. В `users.mjs` оставлен второй вариант: чтение `role` из проверенного JWT. Он закомментирован с `TODO`; для переключения замените активную строку определения роли. Допустимы только `editor` и `restorer`.
+Роль `restorer` получают пользователи из `RESTORER_USERNAMES` (имена через запятую, регистр учитывается); остальные аутентифицированные пользователи получают `editor`. В `src/users.mjs` оставлен второй вариант: чтение `role` из проверенного JWT. Он закомментирован с `TODO`; для переключения замените активную строку определения роли. Допустимы только `editor` и `restorer`.
 
-HTTP API принимает `Authorization: Bearer <accessToken>`. В Hocuspocus значение передаётся в поле `token`, предусмотренном его протоколом; в y-websocket — параметром `accessToken`. Демоклиент принимает готовый accessToken в форме и хранит его только в памяти вкладки. Сервер сам не обращается к LDAP или сервису авторизации. Проверка подписи соответствует [JWT](https://www.rfc-editor.org/rfc/rfc7519) и [HS256](https://www.rfc-editor.org/rfc/rfc7518#section-3.2).
+HTTP API принимает `Authorization: Bearer <accessToken>`. В Hocuspocus значение передаётся в поле `token`, предусмотренном его протоколом. Демоклиент принимает готовый accessToken в форме и хранит его только в памяти вкладки. Сервер сам не обращается к LDAP или сервису авторизации. Проверка подписи соответствует [JWT](https://www.rfc-editor.org/rfc/rfc7519) и [HS256](https://www.rfc-editor.org/rfc/rfc7518#section-3.2).
 
 | Переменная | По умолчанию | Назначение |
 | --- | --- | --- |
@@ -40,7 +39,7 @@ HTTP API принимает `Authorization: Bearer <accessToken>`. В Hocuspocus
 
 ## Вложенный JSON и начальная загрузка
 
-URL предзагрузки вшит в `config.mjs`: `http://backend:8080/documents/{id}`. Рядом оставлен `TODO` для замены адреса. Переменная окружения URL не используется. GET по этому URL должен вернуть JSON-объект с любыми вложенными объектами, массивами, строками, числами, boolean и null. Сервер один раз загружает его **до первого sync** и преобразует в `Y.Map('root')` с вложенными Y.Map/Y.Array. Повторное подключение и рестарт читают PostgreSQL, не запускают загрузку заново. Ошибка/таймаут исходного сервиса отклоняют загрузку комнаты: пустой документ вместо исходных данных не создаётся.
+URL предзагрузки вшит в `src/config.mjs`: `http://backend:8080/documents/{id}`. Рядом оставлен `TODO` для замены адреса. Переменная окружения URL не используется. GET по этому URL должен вернуть JSON-объект с любыми вложенными объектами, массивами, строками, числами, boolean и null. Сервер один раз загружает его **до первого sync** и преобразует в `Y.Map('root')` с вложенными Y.Map/Y.Array. Повторное подключение и рестарт читают PostgreSQL, не запускают загрузку заново. Ошибка/таймаут исходного сервиса отклоняют загрузку комнаты: пустой документ вместо исходных данных не создаётся.
 
 Клиенты должны начинать с пустого Y.Doc и ждать начальной синхронизации. Не заполняйте независимо каждый клиент одинаковым JSON: независимые CRDT-операции могут дублировать элементы массивов. Уже существующий клиентский Y.Doc может синхронизировать своё состояние как обычно; в таком сценарии не включайте второе независимое предзаполнение тех же данных на сервере.
 
@@ -70,19 +69,26 @@ Authorization: Bearer <accessToken>
 - `GET /api/version?doc=<id>&version=<id>` возвращает `text`, `json`, `revision` исторического снимка.
 - `POST /api/restore?doc=<id>&version=<id>&head=<id>` создаёт новую версию из выбранного снимка с защитой от устаревшего head; восстановление распространяется на открытых клиентов.
 
-## Замена original_server.js
+## Подключение клиента
 
-Для существующего y-websocket клиента оставьте формат протокола и передайте accessToken сервиса авторизации:
+Используйте HocuspocusProvider и accessToken сервиса авторизации:
 
 ```js
-new WebsocketProvider('ws://server:1234', documentId, ydoc, {
-  params: { accessToken },
+import { HocuspocusProvider } from '@hocuspocus/provider';
+
+const provider = new HocuspocusProvider({
+  url: 'ws://server:1234/hocuspocus',
+  name: documentId,
+  document: ydoc,
+  token: accessToken,
 });
 ```
 
-В Node.js-клиенте допустим также Bearer-заголовок. В HocuspocusProvider используйте URL `ws://server:1234/hocuspocus`, прежние `name`, `document` и `token`. Нужна настройка прокси для HTTP Upgrade и сохранение пути комнаты. Сервер не доверяет имени пользователя из параметров: имя извлекается из `username` после проверки подписи JWT.
+Демоклиент использует React и Zustand. `createDocumentStore` из `demo/store.mjs` создаёт отдельную сессию документа. Компоненты подписываются через `useStore(store, selector)` и вызывают actions: `connect`, `edit`, `exportDocument`, `loadHistory`, `previewVersion`, `restoreVersion`, `deliverVersion`, `disconnect`.
 
-В старом `getRoomName` выражение `split('/')[0]` на обычном URL `/room` всегда давало пустую строку, поэтому комнаты попадали в `shared-room`. Новый сервер использует полный сегмент `/<id>`; путь `/` по-прежнему означает `shared-room`. Для старого общего документа используйте именно этот ID. Старый сервер держал состояние только в RAM: перед остановкой его нужно получить из существующего клиентского Y.Doc и синхронизировать с новым сервером либо предоставить через сервис предзаполнения. Автоматический доступ к памяти уже работающего бэкенда у этого проекта отсутствует.
+Синхронизация проходит по цепочке: React → `store.edit` → транзакция Y.Doc → Hocuspocus → сервер. Входящие CRDT-операции обновляют `value` и `json` в store, после чего React перерисовывает редактор. Общий JSON доступен в `json`, строка редактора — в `value`; невалидный JSON остаётся только в `value`. `edit` сохраняет изменения вложенных полей через `patchJSON`, текстовые правки — через минимальный diff Y.Text. Чтение удалённых операций не вызывает обратную запись. Y.Doc, provider и accessToken закрыты внутри store; токен не сохраняется в браузерное хранилище. При `disconnect` соединение и документ уничтожаются, состояние очищается; запоздалые ответы прежней сессии игнорируются.
+
+Для прокси включите HTTP Upgrade и сохранение пути `/hocuspocus`. Имя документа передаётся в `name`. Сервер извлекает имя пользователя из `username` после проверки подписи JWT.
 
 Сервер рассчитан на один процесс на одну PostgreSQL: advisory lock не позволяет второму процессу одновременно писать эту историю.
 
@@ -97,19 +103,18 @@ SELECT version_id, revision, actor_name, verified_at, payload
 FROM crdt_verified_documents WHERE version_id = 123;
 ```
 
-Дополнительная настройка OTLP описана в [docs/logging.md](docs/logging.md). Для запуска напрямую задайте переменные окружения (включая `DATABASE_URL`) и выполните `node server.mjs`; `HOST=0.0.0.0` открывает сетевой интерфейс.
+Дополнительная настройка OTLP описана в [docs/logging.md](docs/logging.md). Для запуска напрямую задайте переменные окружения (включая `DATABASE_URL`) и выполните `node src/server.mjs`; `HOST=0.0.0.0` открывает сетевой интерфейс.
 
 ## Зависимости
 
 На машине с доступом к npm registry:
 
 ```sh
-npm run download
-npm ci --offline --cache ./.npm-cache --no-audit --no-fund
+npm ci --cache ./.npm-cache --no-audit --no-fund
 npm run build
 ```
 
-`npm run download` скачивает через `npm pack` отдельные оригинальные `.tgz` в `npm-tarballs/` для переноса зависимостей. Включены все зависимости из `package-lock.json`: прямые, транзитивные, dev, peer и optional. Контрольные суммы файлов сверяются с lock-файлом. Старые `npm-tarballs/` и `.npm-cache` очищаются; `node_modules` эта команда не изменяет. Общий архив и резервные копии не создаются.
+Команда `npm ci --cache ./.npm-cache` устанавливает зависимости и заполняет локальный кэш для переноса на машину без сети. Для подготовки отдельных `.tgz` и загрузки в Nexus используйте скрипт и инструкцию из [npm-tgz-nexus-uploader](https://github.com/Shepard2154/npm-tgz-nexus-uploader#подготовка-архивов-зависимостей).
 
 Для установки без сети перенесите каталог проекта с актуальными `package.json`, `package-lock.json`, `.npm-cache` и выполните:
 
@@ -118,7 +123,7 @@ npm ci --offline --cache ./.npm-cache --include=dev --include=optional --include
 npm run build
 ```
 
-Dockerfile использует подготовленный `node_modules` и собранный `public/client.js`. Базовые образы Node.js и PostgreSQL должны быть доступны Docker отдельно. Старый скрипт `build-offline.mjs` и прежние архивы удалены.
+Dockerfile использует подготовленный `node_modules` и собранный `demo/public/client.js`. Базовые образы Node.js и PostgreSQL должны быть доступны Docker отдельно. Старый скрипт `build-offline.mjs` и прежние архивы удалены.
 
 ## Проверки
 
@@ -135,3 +140,13 @@ TEST_DATABASE_URL=postgresql://postgres:password@127.0.0.1:5432/crdt_test npm ru
 ```
 
 Тесты проверяют синхронизацию, вложенный JSON, debounce, роли, восстановление, рестарт, архивацию verified без дубликатов, сохранность архива после очистки и миграцию прежней очереди.
+
+## Структура проекта
+
+- `src/` — серверные модули, общая логика работы с JSON и SQL-схема.
+- `demo/client.jsx` — React-компоненты демонстрационного клиента.
+- `demo/store.mjs` — Zustand store: сессия документа, синхронизация, экспорт и история.
+- `demo/public/` — HTML-страница и собранный клиент (`npm run build`).
+- `tests/` — тесты приложения.
+- `docs/` — документация.
+- `data/` — данные файлового режима (создаются при запуске, не входят в исходный код).

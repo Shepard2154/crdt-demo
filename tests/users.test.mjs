@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createIdentityLookup } from '../users.mjs';
+import { createIdentityLookup } from '../src/users.mjs';
 import { accessTokenSecret, signAccessToken } from './auth-fixture.mjs';
 
 const identity = createIdentityLookup({ accessTokenSecret, restorerUsernames: ['reviewer'] });

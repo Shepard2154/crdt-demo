@@ -5,16 +5,12 @@ import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { randomUUID } from 'node:crypto';
 import { HocuspocusProvider } from '@hocuspocus/provider';
-import { WebSocket } from 'ws';
 import * as Y from 'yjs';
-import * as encoding from 'lib0/encoding';
-import * as decoding from 'lib0/decoding';
-import * as sync from 'y-protocols/sync';
 import pg from 'pg';
-import { connectPostgres } from '../postgres.mjs';
-import { createServer } from '../server.mjs';
-import { createLogger } from '../logging.mjs';
-import { documentJSON } from '../document-json.mjs';
+import { connectPostgres } from '../src/postgres.mjs';
+import { createServer } from '../src/server.mjs';
+import { createLogger } from '../src/logging.mjs';
+import { documentJSON } from '../src/document-json.mjs';
 import { accessTokenSecret, signAccessToken } from './auth-fixture.mjs';
 
 async function waitFor(condition, message) {
@@ -25,7 +21,7 @@ async function waitFor(condition, message) {
   }
 }
 
-test('delayed prefill, legacy protocol, batched versions, durable pending state, verified archive and expiration', { timeout: 30000 }, async () => {
+test('delayed prefill, Hocuspocus synchronization, batched versions, durable pending state, verified archive and expiration', { timeout: 30000 }, async () => {
   assert.ok(process.env.TEST_DATABASE_URL);
   const audit = [];
   const logger = createLogger({ write: record => audit.push(record) });
@@ -54,7 +50,7 @@ test('delayed prefill, legacy protocol, batched versions, durable pending state,
   async function start() {
     // Tests use separate databases: advisory lock is intentionally exclusive.
     const postgres = await connectPostgres(settings);
-    server = createServer({ postgres, logger, legacy: true, port: 0 });
+    server = createServer({ postgres, logger, port: 0 });
     await server.listen();
   }
   function base() { return 'http://127.0.0.1:' + server.httpServer.address().port; }
@@ -87,27 +83,12 @@ test('delayed prefill, legacy protocol, batched versions, durable pending state,
     await delay(400);
     assert.equal((await history()).versions.length, 1, 'idle document must not create versions');
 
-    const legacy = new Y.Doc();
-    const ws = new WebSocket(base().replace('http:', 'ws:') + '/' + id + '?accessToken=' + settings.editorAccessToken);
-    clients.push(() => { ws.terminate(); legacy.destroy(); });
-    ws.on('message', bytes => {
-      const decoder = decoding.createDecoder(new Uint8Array(bytes));
-      if (decoding.readVarUint(decoder) !== 0) return;
-      const encoder = encoding.createEncoder();
-      encoding.writeVarUint(encoder, 0);
-      sync.readSyncMessage(decoder, encoder, legacy, 'remote');
-      if (encoding.length(encoder) > 1) ws.send(encoding.toUint8Array(encoder));
-    });
-    await once(ws, 'open');
-    const hello = encoding.createEncoder();
-    encoding.writeVarUint(hello, 0); sync.writeSyncStep1(hello, legacy); ws.send(encoding.toUint8Array(hello));
-    await waitFor(() => legacy.getMap('root').get('count') === 2, 'legacy client did not load');
-    legacy.on('update', (update, origin) => {
-      if (origin === 'remote') return;
-      const encoder = encoding.createEncoder(); encoding.writeVarUint(encoder, 0); sync.writeUpdate(encoder, update); ws.send(encoding.toUint8Array(encoder));
-    });
-    legacy.getMap('root').get('groups').get(0).get('users').get(0).set('name', 'Мария');
-    await waitFor(() => first.document.getMap('root').get('groups').get(0).get('users').get(0).get('name') === 'Мария', 'legacy edit not broadcast');
+    const third = connect();
+    await waitFor(() => third.provider.synced && third.document.getMap('root').get('count') === 2, 'new client did not load');
+    third.document.getMap('root').get('groups').get(0).get('users').get(0).set('name', 'Мария');
+    await waitFor(() => !third.provider.hasUnsyncedChanges &&
+      first.document.getMap('root').get('groups').get(0).get('users').get(0).get('name') === 'Мария' &&
+      second.document.getMap('root').get('groups').get(0).get('users').get(0).get('name') === 'Мария', 'nested edit not broadcast');
     // Stop before debounce expires; working state must survive and produce its version after restart.
     for (const close of clients.splice(0)) close();
     await server.destroy();

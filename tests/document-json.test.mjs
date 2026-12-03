@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as Y from 'yjs';
-import { seedJSON, documentJSON, snapshotJSON, restoreSnapshot } from '../document-json.mjs';
+import { seedJSON, documentJSON, snapshotJSON, restoreSnapshot } from '../src/document-json.mjs';
 
 test('nested JSON including null, arrays and scalars round trips and restores', () => {
   const value = { title: 'Документ 🙂', enabled: true, zero: 0, empty: null, items: [{ nested: { values: [1, null, false, []] } }], metadata: {} };
@@ -32,7 +32,7 @@ test('arbitrary shared root maps, arrays and text are exported and restored', ()
 });
 
 test('independent nested JSON edits merge across replicas', async () => {
-  const { patchJSON } = await import('../document-json.mjs');
+  const { patchJSON } = await import('../src/document-json.mjs');
   const a = new Y.Doc();
   const b = new Y.Doc();
   seedJSON(a, { account: { name: 'Иван', active: false }, items: [{ amount: 1 }] });

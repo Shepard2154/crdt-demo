@@ -246,7 +246,7 @@ href="hocuspocus/index.html">Документация Hocuspocus</a></p>
 ID и именем автора версии. Общий ключ задаётся через
 <code>ACCESS_TOKEN_SECRET</code>; список проверяющих — через
 <code>RESTORER_USERNAMES</code>. Альтернатива с <code>role</code> из JWT
-оставлена в <code>users.mjs</code> закомментированной с
+оставлена в <code>src/users.mjs</code> закомментированной с
 <code>TODO</code>. Подробности — в <a
 href="../README.md">README</a>.</p>
 <h2 id="включение-отправки-в-signoz">Включение отправки в SigNoz</h2>
@@ -260,7 +260,7 @@ href="../README.md">README</a>.</p>
 Node.js.</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">DATABASE_URL</span><span class="op">=</span><span class="st">&#39;postgresql://crdt_user:password@127.0.0.1:5432/crdt_demo&#39;</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co"># ACCESS_TOKEN_SECRET и RESTORER_USERNAMES заполнены в postgres.env</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">node</span> <span class="at">--env-file</span><span class="op">=</span>postgres.env <span class="at">--env-file</span><span class="op">=</span>signoz.env server.mjs</span></code></pre></div>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">node</span> <span class="at">--env-file</span><span class="op">=</span>postgres.env <span class="at">--env-file</span><span class="op">=</span>signoz.env src/server.mjs</span></code></pre></div>
 <p>Экспортёр отправляет Protobuf партиями в фоне. Без переменных OTLP
 приложение пишет только в stdout и не устанавливает внешних соединений
 для телеметрии. Если экспортёр не может доставить пакет, в stdout
@@ -335,14 +335,14 @@ SigNoz. Для переноса без интернета образ или ус
 быть доступны в вашей сети отдельно.</p>
 <h2 id="код">Код</h2>
 <ul>
-<li><code>logging.mjs</code> — формат событий и экспорт OTLP.</li>
-<li><code>users.mjs</code> — проверка подписи accessToken и извлечение
+<li><code>src/logging.mjs</code> — формат событий и экспорт OTLP.</li>
+<li><code>src/users.mjs</code> — проверка подписи accessToken и извлечение
 username и роли.</li>
-<li><code>server.mjs</code> — получение ID запроса, HTTP-ответы, хуки
+<li><code>src/server.mjs</code> — получение ID запроса, HTTP-ответы, хуки
 WebSocket и поля контекста.</li>
-<li><code>postgres.mjs</code> — запись версии с автором, очереди и
+<li><code>src/postgres.mjs</code> — запись версии с автором, очереди и
 привязка отката к <code>request_id</code>.</li>
-<li><code>schema.sql</code> — миграция и номера версий.</li>
+<li><code>src/schema.sql</code> — миграция и номера версий.</li>
 </ul>
 </body>
 </html>

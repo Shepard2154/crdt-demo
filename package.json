@@ -5,11 +5,11 @@
     "@opentelemetry/exporter-logs-otlp-proto": "0.301.2",
     "@opentelemetry/resources": "3.1.1",
     "@opentelemetry/sdk-logs": "3.1.1",
-    "lib0": "0.2.120",
     "pg": "8.23.1",
-    "ws": "8.23.0",
-    "y-protocols": "1.0.7",
-    "yjs": "13.6.33"
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "yjs": "13.6.33",
+    "zustand": "5.1.0"
   },
   "name": "hocuspocus-offline-demo",
   "version": "1.0.0",
@@ -17,10 +17,9 @@
     "node": ">=22.15.0"
   },
   "scripts": {
-    "download": "node download.mjs",
-    "start": "node server.mjs",
-    "build": "node node_modules/esbuild-wasm/bin/esbuild client.js --bundle --format=esm --outfile=public/client.js",
-    "test": "node --test tests/demo.test.mjs tests/logging.test.mjs tests/document-json.test.mjs tests/users.test.mjs",
+    "start": "node src/server.mjs",
+    "build": "node node_modules/esbuild-wasm/bin/esbuild demo/client.jsx --bundle --format=esm --minify --define:process.env.NODE_ENV='\"production\"' --outfile=demo/public/client.js",
+    "test": "node --test tests/demo.test.mjs tests/store.test.mjs tests/logging.test.mjs tests/document-json.test.mjs tests/users.test.mjs",
     "test:postgres": "node --test --test-concurrency=1 tests/postgres.test.mjs tests/lifecycle.test.mjs"
   },
   "private": true,

@@ -6,18 +6,17 @@ import { Server } from '@hocuspocus/server';
 import { Doc, applyUpdate, encodeStateAsUpdate } from 'yjs';
 
 import { connectPostgres, validVersion } from './postgres.mjs';
-import { legacyWebsocket } from './legacy-websocket.mjs';
 import { snapshotJSON } from './document-json.mjs';
 import { actorFields, createLogger, errorFields } from './logging.mjs';
 import { INITIAL_DOCUMENT_URL } from './config.mjs';
 import { createIdentityLookup } from './users.mjs';
 
 const validName = name => /^[a-zA-Z0-9_-]{1,64}$/.test(name);
-const html = new URL('./public/index.html', import.meta.url);
-const javascript = new URL('./public/client.js', import.meta.url);
+const html = new URL('../demo/public/index.html', import.meta.url);
+const javascript = new URL('../demo/public/client.js', import.meta.url);
 const routes = new Set(['/', '/client.js', '/api/session', '/api/export', '/api/history', '/api/version', '/api/restore', '/api/deliver']);
 
-export function createServer({ port = 1234, address = '127.0.0.1', legacy = false, dataDir = 'data', stopOnSignals = false, postgres, identity = postgres?.identity ?? (() => null), logger = createLogger() } = {}) {
+export function createServer({ port = 1234, address = '127.0.0.1', dataDir = 'data', stopOnSignals = false, postgres, identity = postgres?.identity ?? (() => null), logger = createLogger() } = {}) {
   if (!postgres) mkdirSync(dataDir, { recursive: true });
 
   function documentPath(name) {
@@ -33,10 +32,8 @@ export function createServer({ port = 1234, address = '127.0.0.1', legacy = fals
     }
   }
 
-  const compatibility = legacy ? legacyWebsocket({ postgres, identity, logger }) : undefined;
   const server = new Server({
     address,
-    async onUpgrade(event) { await compatibility?.upgrade(event); },
     port,
     quiet: true,
     stopOnSignals,
@@ -244,10 +241,6 @@ export function createServer({ port = 1234, address = '127.0.0.1', legacy = fals
       throw null;
     },
   });
-  if (compatibility) {
-    const destroy = server.destroy.bind(server);
-    server.destroy = async () => { await compatibility.close(); await destroy(); };
-  }
   return server;
 }
 
@@ -275,9 +268,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       postgres,
       logger,
       address: process.env.HOST ?? '127.0.0.1',
-      legacy: process.env.LEGACY_WEBSOCKET !== 'false',
       port: Number(process.env.PORT ?? 1234),
-      dataDir: process.env.DATA_DIR ?? fileURLToPath(new URL('./data/', import.meta.url)),
+      dataDir: process.env.DATA_DIR ?? fileURLToPath(new URL('../data/', import.meta.url)),
       stopOnSignals: true,
     });
     await server.listen();

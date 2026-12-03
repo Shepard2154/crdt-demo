@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { test } from 'node:test';
-import { createLogger } from '../logging.mjs';
+import { createLogger } from '../src/logging.mjs';
 
 test('logs go to stdout and OTLP/HTTP with audit attributes', { timeout: 10_000 }, async () => {
   const received = [];

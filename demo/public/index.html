@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Совместный черновик</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; background: #f7f7f3; color: #20251f; font: 16px/1.5 system-ui, sans-serif }
+    main { max-width: 760px; margin: 7vh auto; padding: 0 24px }
+    h1 { font-size: clamp(28px, 6vw, 44px); line-height: 1.1; margin-bottom: 12px }
+    label { display: block; font-weight: 600; margin-bottom: 8px }
+    textarea, pre { width: 100%; padding: 16px; background: white; border: 1px solid #aeb6a8; border-radius: 8px }
+    textarea { display: block; min-height: 240px; font: inherit; resize: vertical }
+    textarea:read-only { background: #efefe9 }
+    button { margin-top: 14px; padding: 10px 16px; background: #254e34; color: white; border: 0; border-radius: 6px; font: inherit }
+    button:disabled { opacity: .55 }
+    form, section { margin: 20px 0 }
+    input, select { max-width: 100%; padding: 8px; font: inherit }
+    button + button { margin-left: 6px }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere }
+    #status { min-height: 1.5em; color: #405044 }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/client.js"></script>
+</body>
+</html>

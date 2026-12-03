@@ -4,9 +4,9 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { test } from 'node:test';
 import { HocuspocusProvider } from '@hocuspocus/provider';
 import { Doc } from 'yjs';
-import { createServer } from '../server.mjs';
-import { connectPostgres } from '../postgres.mjs';
-import { createLogger } from '../logging.mjs';
+import { createServer } from '../src/server.mjs';
+import { connectPostgres } from '../src/postgres.mjs';
+import { createLogger } from '../src/logging.mjs';
 import { accessTokenSecret, signAccessToken } from './auth-fixture.mjs';
 
 test('PostgreSQL history, role checks, live rollback and reload', { timeout: 30_000 }, async () => {

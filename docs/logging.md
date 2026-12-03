@@ -4,7 +4,7 @@
 
 ## Индивидуальные пользователи
 
-Сервер проверяет подпись accessToken (JWT HS256), полученного фронтендом от сервиса авторизации. Поле `username` становится ID и именем автора версии. Общий ключ задаётся через `ACCESS_TOKEN_SECRET`; список проверяющих — через `RESTORER_USERNAMES`. Альтернатива с `role` из JWT оставлена в `users.mjs` закомментированной с `TODO`. Подробности — в [README](../README.md).
+Сервер проверяет подпись accessToken (JWT HS256), полученного фронтендом от сервиса авторизации. Поле `username` становится ID и именем автора версии. Общий ключ задаётся через `ACCESS_TOKEN_SECRET`; список проверяющих — через `RESTORER_USERNAMES`. Альтернатива с `role` из JWT оставлена в `src/users.mjs` закомментированной с `TODO`. Подробности — в [README](../README.md).
 
 ## Включение отправки в SigNoz
 
@@ -13,7 +13,7 @@
 ```sh
 export DATABASE_URL='postgresql://crdt_user:password@127.0.0.1:5432/crdt_demo'
 # ACCESS_TOKEN_SECRET и RESTORER_USERNAMES заполнены в postgres.env
-node --env-file=postgres.env --env-file=signoz.env server.mjs
+node --env-file=postgres.env --env-file=signoz.env src/server.mjs
 ```
 
 Экспортёр отправляет Protobuf партиями в фоне. Без переменных OTLP приложение пишет только в stdout и не устанавливает внешних соединений для телеметрии. Если экспортёр не может доставить пакет, в stdout появляется `otlp.export_failed`. При недоступном коллекторе очереди экспорта ограничены, а история версий остаётся в PostgreSQL. По завершении сервер просит экспортёр отправить оставшиеся записи. Для подробных событий синхронизации и раздачи файлов установите `LOG_LEVEL=DEBUG`.
@@ -35,8 +35,8 @@ node --env-file=postgres.env --env-file=signoz.env server.mjs
 
 ## Код
 
-- `logging.mjs` — формат событий и экспорт OTLP.
-- `users.mjs` — проверка подписи accessToken и извлечение username и роли.
-- `server.mjs` — получение ID запроса, HTTP-ответы, хуки WebSocket и поля контекста.
-- `postgres.mjs` — запись версии с автором, очереди и привязка отката к `request_id`.
-- `schema.sql` — миграция и номера версий.
+- `src/logging.mjs` — формат событий и экспорт OTLP.
+- `src/users.mjs` — проверка подписи accessToken и извлечение username и роли.
+- `src/server.mjs` — получение ID запроса, HTTP-ответы, хуки WebSocket и поля контекста.
+- `src/postgres.mjs` — запись версии с автором, очереди и привязка отката к `request_id`.
+- `src/schema.sql` — миграция и номера версий.

@@ -3,8 +3,8 @@ ENV NODE_ENV=production HOST=0.0.0.0 PORT=1234
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY node_modules ./node_modules
-COPY *.mjs schema.sql ./
-COPY public ./public
+COPY src ./src
+COPY demo ./demo
 USER node
 EXPOSE 1234
-CMD ["node", "server.mjs"]
+CMD ["node", "src/server.mjs"]
