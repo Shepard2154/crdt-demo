@@ -29,6 +29,12 @@ export function createServer({ port = 1234, address = '127.0.0.1', dataDir = 'da
     return { ...actor, role };
   }
 
+  async function authorizeConnection(context, documentName) {
+    const actor = await documentActor(await context.reauthenticate(), documentName);
+    if (!actor) throw new Error('Access denied');
+    return actor;
+  }
+
   function documentPath(name) {
     if (!validName(name)) throw new Error('Invalid document name');
     return resolve(dataDir, name + '.yjs');
@@ -76,13 +82,60 @@ export function createServer({ port = 1234, address = '127.0.0.1', dataDir = 'da
       }
       logger.info('ws.authenticated', { ...fields, ...actorFields(actor) });
       // Hocuspocus передаст этот контекст в хуки обновления и отключения.
-      return { actor };
+      // Токен остаётся в замыкании и повторно проверяется для живого соединения.
+      return { actor, reauthenticate: () => identity(token) };
+    },
+
+    async connected({ connection, context, documentName }) {
+      const send = connection.send.bind(connection);
+      const close = connection.close.bind(connection);
+      let stopped = false;
+      let pending = Promise.resolve();
+      let expiryTimer;
+      connection.close = event => {
+        if (stopped) return;
+        stopped = true;
+        clearTimeout(expiryTimer);
+        // Close отправляет служебный кадр через send; данные в очереди отбрасываем.
+        connection.send = send;
+        try { close(event); }
+        finally { connection.send = () => {}; }
+      };
+      const deny = () => connection.close({ code: 4401, reason: 'Access denied' });
+      connection.onClose(() => {
+        stopped = true;
+        clearTimeout(expiryTimer);
+      });
+      // У Hocuspocus нет beforeSend: защищаем общий путь sync/awareness/stateless,
+      // включая рассылки после восстановления через прямое серверное соединение.
+      connection.send = message => {
+        pending = pending.then(async () => {
+          if (stopped) return;
+          await authorizeConnection(context, documentName);
+          if (!stopped) send(message);
+        }).catch(deny);
+      };
+      function expire() {
+        const remaining = context.actor.expiresAt - Date.now();
+        if (remaining <= 0) deny();
+        else {
+          expiryTimer = setTimeout(expire, Math.min(remaining, 2147483647));
+          expiryTimer.unref();
+        }
+      }
+      if (context.actor.expiresAt !== undefined) expire();
+    },
+
+    async beforeHandleMessage({ context, documentName, connection }) {
+      try {
+        context.actor = await authorizeConnection(context, documentName);
+      } catch (error) {
+        connection.close({ code: 4401, reason: 'Access denied' });
+        throw error;
+      }
     },
 
     async beforeSync(event) {
-      const actor = await documentActor(event.context?.actor, event.documentName);
-      if (!actor) throw new Error('Access denied');
-      event.context.actor = actor;
       logger.debug('ws.sync_message', {
         document_id: event.documentName, connection_id: event.connection.socketId,
         ...actorFields(event.context?.actor), ...postgres?.head(event.document),

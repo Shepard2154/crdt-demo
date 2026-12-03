@@ -31,6 +31,7 @@ test('expired, premature and malformed claims fail closed', () => {
     { username: 'writer\n' }, { username: 'a'.repeat(129) },
   ]) assert.equal(identity(signAccessToken(claims)), null);
   assert.ok(identity(signAccessToken({ username: 'writer', exp: now + 60, nbf: now - 60 })));
+  assert.equal(identity(signAccessToken({ username: 'writer', exp: now + 60 })).expiresAt, (now + 60) * 1000);
 });
 test('missing or short signing secret prevents startup', () => {
   for (const secret of [undefined, '', 'short']) {

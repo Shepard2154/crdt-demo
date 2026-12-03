@@ -33,7 +33,8 @@ export function createIdentityLookup({ accessTokenSecret }) {
       const { username } = claims;
       if (typeof username !== 'string' || !username.trim() || username !== username.trim() ||
           username.length > 128 || /[\u0000-\u001f\u007f]/.test(username)) return null;
-      return { id: username, name: username, role: 'editor' };
+      return { id: username, name: username, role: 'editor',
+        ...(claims.exp === undefined ? {} : { expiresAt: claims.exp * 1000 }) };
     } catch {
       return null;
     }

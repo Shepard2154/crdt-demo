@@ -192,3 +192,87 @@ test('open WebSocket uses the current document role in audit after reassignment'
   text.insert(1, 'b');
   await waitFor(() => records.some(r => r.event === 'document.file_saved' && r.actor_role === 'editor'), 'revoked role remained cached');
 });
+
+for (const denial of ['revoked', 'unavailable', 'invalid']) {
+  test(`open WebSocket stops receiving broadcasts when document access is ${denial}`, async t => {
+    const dataDir = await mkdtemp(join(tmpdir(), 'hocuspocus-revocation-'));
+    let denied = false;
+    const server = createServer({ port: 0, dataDir, identity,
+      resolveRole: async ({ username }) => {
+        if (denied && username === 'reader') {
+          if (denial === 'unavailable') throw new Error('Role service unavailable');
+          return denial === 'invalid' ? 'admin' : null;
+        }
+        return 'editor';
+      },
+      logger: createLogger({ write() {} }),
+    });
+    const clients = [];
+    t.after(async () => {
+      for (const { provider, document } of clients) { provider.destroy(); document.destroy(); }
+      await server.destroy();
+      await rm(dataDir, { recursive: true, force: true });
+    });
+    await server.listen();
+    for (const username of ['reader', 'writer']) {
+      const document = new Doc();
+      const provider = new HocuspocusProvider({
+        url: 'ws://127.0.0.1:' + server.httpServer.address().port,
+        name: 'revocation', document, token: signAccessToken({ username }),
+      });
+      clients.push({ provider, document });
+    }
+    const [reader, writer] = clients;
+    await waitFor(() => clients.every(c => c.provider.synced && !c.provider.hasUnsyncedChanges), 'clients did not sync');
+    writer.document.getText('body').insert(0, 'public');
+    await waitFor(() => reader.document.getText('body').toString() === 'public' &&
+      !writer.provider.hasUnsyncedChanges, 'initial broadcast missing');
+    const room = server.hocuspocus.documents.get('revocation');
+    const readerConnection = room.getConnections().find(c => c.context.actor.id === 'reader');
+    denied = true;
+    writer.document.getText('body').insert(6, ' secret');
+    await waitFor(() => !room.hasConnection(readerConnection) && !writer.provider.hasUnsyncedChanges,
+      'denied reader remained subscribed');
+    assert.equal(reader.document.getText('body').toString(), 'public');
+    assert.equal(room.getText('body').toString(), 'public secret');
+  });
+}
+
+test('JWT expiration disconnects an idle WebSocket and blocks subsequent edits and broadcasts', async t => {
+  const dataDir = await mkdtemp(join(tmpdir(), 'hocuspocus-expiry-'));
+  const server = createServer({ port: 0, dataDir, identity, logger: createLogger({ write() {} }) });
+  const document = new Doc();
+  const writerDocument = new Doc();
+  let provider;
+  let writer;
+  t.after(async () => {
+    provider?.destroy();
+    writer?.destroy();
+    document.destroy();
+    writerDocument.destroy();
+    await server.destroy();
+    await rm(dataDir, { recursive: true, force: true });
+  });
+  await server.listen();
+  const token = signAccessToken({ username: 'expiring', exp: Date.now() / 1000 + 1 });
+  provider = new HocuspocusProvider({
+    url: 'ws://127.0.0.1:' + server.httpServer.address().port,
+    name: 'expiry', document, token,
+  });
+  writer = new HocuspocusProvider({
+    url: 'ws://127.0.0.1:' + server.httpServer.address().port,
+    name: 'expiry', document: writerDocument, token: accessToken,
+  });
+  await waitFor(() => provider.synced && !provider.hasUnsyncedChanges && writer.synced &&
+    !writer.hasUnsyncedChanges, 'clients did not sync');
+  const room = server.hocuspocus.documents.get('expiry');
+  const connection = room.getConnections().find(c => c.context.actor.id === 'expiring');
+  await waitFor(() => !room.hasConnection(connection), 'expired idle connection remained subscribed');
+  assert.equal(identity(token), null);
+  document.getText('body').insert(0, 'expired edit');
+  writerDocument.getText('body').insert(0, 'server edit');
+  await waitFor(() => !writer.hasUnsyncedChanges && room.getText('body').toString() === 'server edit',
+    'valid writer could not edit after another token expired');
+  assert.equal(room.getText('body').toString(), 'server edit');
+  assert.equal(document.getText('body').toString(), 'expired edit');
+});
