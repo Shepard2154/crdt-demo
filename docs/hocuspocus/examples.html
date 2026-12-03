@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Hocuspocus Server Examples</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+    /* CSS for syntax highlighting */
+    html { -webkit-text-size-adjust: 100%; }
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Hocuspocus Server Examples</h1>
+</header>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#running-hocuspocus" id="toc-running-hocuspocus">Running
+Hocuspocus</a>
+<ul>
+<li><a href="#command-line-interface-cli"
+id="toc-command-line-interface-cli">Command-line interface
+(CLI)</a></li>
+<li><a href="#express" id="toc-express">Express</a></li>
+<li><a href="#hono" id="toc-hono">Hono</a></li>
+<li><a href="#bun" id="toc-bun">Bun</a></li>
+<li><a href="#deno" id="toc-deno">Deno</a></li>
+<li><a href="#koa" id="toc-koa">Koa</a></li>
+<li><a href="#php--laravel-draft" id="toc-php--laravel-draft">PHP /
+Laravel (Draft)</a></li>
+</ul></li>
+<li><a href="#editing-a-document-locally"
+id="toc-editing-a-document-locally">Editing a document locally</a>
+<ul>
+<li><a href="#keeping-the-document-warm-after-disconnect"
+id="toc-keeping-the-document-warm-after-disconnect">Keeping the document
+warm after disconnect</a></li>
+</ul></li>
+</ul>
+</nav>
+<p><a href="index.html">Hocuspocus offline</a> · <a
+href="../postgresql.html">Руководство PostgreSQL</a></p>
+<h2 id="running-hocuspocus">Running Hocuspocus</h2>
+<h3 id="command-line-interface-cli">Command-line interface (CLI)</h3>
+<p>Sometimes, you just want to spin up a local Hocuspocus instance
+really fast. Maybe just to give it a try, or to test your webhooks
+locally. Our CLI brings Hocuspocus to your command line in seconds.</p>
+<p>Most likely you just want to run it with the npx command, although
+you can of course also install it globally or in your project with npm
+or yarn.</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">npx</span> @hocuspocus/cli</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">npx</span> @hocuspocus/cli <span class="at">--port</span> 8080</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">npx</span> @hocuspocus/cli <span class="at">--webhook</span> http://localhost/webhooks/hocuspocus</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="ex">npx</span> @hocuspocus/cli <span class="at">--sqlite</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="ex">npx</span> @hocuspocus/cli <span class="at">--s3</span> <span class="at">--s3-bucket</span> my-documents</span></code></pre></div>
+<h3 id="express">Express</h3>
+<p>When you don't call <code>listen()</code> on Hocuspocus, it will not
+start a WebSocket server itself — you are responsible for calling its
+<code>handleConnection()</code> method and forwarding messages/close
+events to the returned <code>ClientConnection</code>.</p>
+<p>Since v4, Hocuspocus is built on crossws, so the same integration
+pattern works across Express, Koa, raw <code>node:http</code>, and other
+Node frameworks — mount <code>crossws</code>'s Node adapter on the
+server's <code>upgrade</code> event and wire it to Hocuspocus:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode ts"><code class="sourceCode typescript"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { Logger } <span class="im">from</span> <span class="st">&#39;@hocuspocus/extension-logger&#39;</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { Hocuspocus<span class="op">,</span> <span class="kw">type</span> WebSocketLike } <span class="im">from</span> <span class="st">&#39;@hocuspocus/server&#39;</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { createServer } <span class="im">from</span> <span class="st">&#39;node:http&#39;</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> crossws <span class="im">from</span> <span class="st">&#39;crossws/adapters/node&#39;</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> express <span class="im">from</span> <span class="st">&#39;express&#39;</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> hocuspocus <span class="op">=</span> <span class="kw">new</span> <span class="fu">Hocuspocus</span>({</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  extensions<span class="op">:</span> [<span class="kw">new</span> <span class="fu">Logger</span>()]<span class="op">,</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> app <span class="op">=</span> <span class="fu">express</span>()</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>app<span class="op">.</span><span class="fu">get</span>(<span class="st">&#39;/&#39;</span><span class="op">,</span> (request<span class="op">,</span> response) <span class="kw">=&gt;</span> {</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>  response<span class="op">.</span><span class="fu">send</span>(<span class="st">&#39;Hello World!&#39;</span>)</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> server <span class="op">=</span> <span class="fu">createServer</span>(app)</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> ws <span class="op">=</span> <span class="fu">crossws</span>({</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>  hooks<span class="op">:</span> {</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>    <span class="fu">open</span>(peer) {</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>      <span class="kw">const</span> clientConnection <span class="op">=</span> hocuspocus<span class="op">.</span><span class="fu">handleConnection</span>(</span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>        peer<span class="op">.</span><span class="at">websocket</span> <span class="im">as</span> <span class="dt">unknown</span> <span class="im">as</span> WebSocketLike<span class="op">,</span></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>        peer<span class="op">.</span><span class="at">request</span> <span class="im">as</span> Request<span class="op">,</span></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>        { user_id<span class="op">:</span> <span class="dv">1234</span> }<span class="op">,</span></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>      )</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>      <span class="op">;</span>(peer <span class="im">as</span> <span class="dt">any</span>)<span class="op">.</span><span class="at">_hocuspocus</span> <span class="op">=</span> clientConnection</span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>    }<span class="op">,</span></span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>    <span class="fu">message</span>(peer<span class="op">,</span> message) {</span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>      <span class="op">;</span>(peer <span class="im">as</span> <span class="dt">any</span>)<span class="op">.</span><span class="at">_hocuspocus</span><span class="op">?.</span><span class="fu">handleMessage</span>(message<span class="op">.</span><span class="fu">uint8Array</span>())</span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>    }<span class="op">,</span></span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>    <span class="fu">close</span>(peer<span class="op">,</span> <span class="bu">event</span>) {</span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>      <span class="op">;</span>(peer <span class="im">as</span> <span class="dt">any</span>)<span class="op">.</span><span class="at">_hocuspocus</span><span class="op">?.</span><span class="fu">handleClose</span>({</span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>        code<span class="op">:</span> <span class="bu">event</span><span class="op">.</span><span class="at">code</span><span class="op">,</span></span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>        reason<span class="op">:</span> <span class="bu">event</span><span class="op">.</span><span class="at">reason</span><span class="op">,</span></span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>      })</span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>    }<span class="op">,</span></span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>    <span class="fu">error</span>(peer<span class="op">,</span> error) {</span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>      <span class="bu">console</span><span class="op">.</span><span class="fu">error</span>(<span class="st">&#39;WebSocket error for peer:&#39;</span><span class="op">,</span> peer<span class="op">.</span><span class="at">id</span>)</span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a>      <span class="bu">console</span><span class="op">.</span><span class="fu">error</span>(error)</span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a>    }<span class="op">,</span></span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a>server<span class="op">.</span><span class="fu">on</span>(<span class="st">&#39;upgrade&#39;</span><span class="op">,</span> (request<span class="op">,</span> socket<span class="op">,</span> head) <span class="kw">=&gt;</span> {</span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a>  ws<span class="op">.</span><span class="fu">handleUpgrade</span>(request<span class="op">,</span> socket<span class="op">,</span> head)</span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a>server<span class="op">.</span><span class="fu">listen</span>(<span class="dv">1234</span><span class="op">,</span> () <span class="kw">=&gt;</span> <span class="bu">console</span><span class="op">.</span><span class="fu">log</span>(<span class="st">&#39;Listening on http://127.0.0.1:1234&#39;</span>))</span></code></pre></div>
+<p>IMPORTANT! Some extensions use the <code>onRequest</code>,
+<code>onUpgrade</code> and <code>onListen</code> hooks, which will not
+be fired in this scenario.</p>
+<h3 id="hono">Hono</h3>
+<p>Hono is a modern web framework for multiple runtimes. It's a great
+fit for Hocuspocus as it supports the WebSocket protocol out of the box.
+Only when running in Node.js, does the Hono implementation requires a
+bit of extra code to support the WebSocket protocol.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode ts"><code class="sourceCode typescript"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { Hono } <span class="im">from</span> <span class="st">&#39;hono&#39;</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { Hocuspocus } <span class="im">from</span> <span class="st">&#39;@hocuspocus/server&#39;</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="co">// Node.js specific</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { serve } <span class="im">from</span> <span class="st">&#39;@hono/node-server&#39;</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { createNodeWebSocket } <span class="im">from</span> <span class="st">&#39;@hono/node-ws&#39;</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> hocuspocus <span class="op">=</span> <span class="kw">new</span> <span class="fu">Hocuspocus</span>({</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>  <span class="co">// …</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> app <span class="op">=</span> <span class="kw">new</span> <span class="fu">Hono</span>()</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> { injectWebSocket<span class="op">,</span> upgradeWebSocket } <span class="op">=</span> <span class="fu">createNodeWebSocket</span>({ app })</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>app<span class="op">.</span><span class="fu">get</span>(</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>  <span class="st">&#39;/&#39;</span><span class="op">,</span></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">upgradeWebSocket</span>((c) <span class="kw">=&gt;</span> {</span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> clientConnection</span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {</span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>      <span class="fu">onOpen</span>(_evt<span class="op">,</span> ws) {</span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>        ws<span class="op">.</span><span class="at">raw</span><span class="op">.</span><span class="at">binaryType</span> <span class="op">=</span> <span class="st">&#39;arraybuffer&#39;</span></span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>        clientConnection <span class="op">=</span> hocuspocus<span class="op">.</span><span class="fu">handleConnection</span>(ws<span class="op">.</span><span class="at">raw</span><span class="op">,</span> c<span class="op">.</span><span class="at">req</span><span class="op">.</span><span class="at">raw</span><span class="op">,</span> {})</span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>      }<span class="op">,</span></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>      <span class="fu">onMessage</span>(evt) {</span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>        clientConnection<span class="op">?.</span><span class="fu">handleMessage</span>(<span class="kw">new</span> <span class="bu">Uint8Array</span>(evt<span class="op">.</span><span class="at">data</span>))</span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a>      }<span class="op">,</span></span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>      <span class="fu">onClose</span>() {</span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a>        clientConnection<span class="op">?.</span><span class="fu">handleClose</span>()</span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a>      }<span class="op">,</span></span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a>  })<span class="op">,</span></span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> server <span class="op">=</span> <span class="fu">serve</span>(</span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a>  {</span>
+<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a>    fetch<span class="op">:</span> app<span class="op">.</span><span class="at">fetch</span><span class="op">,</span></span>
+<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a>    port<span class="op">:</span> <span class="dv">8000</span><span class="op">,</span></span>
+<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a>  (info) <span class="kw">=&gt;</span> {</span>
+<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a>    hocuspocus<span class="op">.</span><span class="fu">hooks</span>(<span class="st">&#39;onListen&#39;</span><span class="op">,</span> {</span>
+<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a>      instance<span class="op">:</span> hocuspocus<span class="op">,</span></span>
+<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a>      configuration<span class="op">:</span> hocuspocus<span class="op">.</span><span class="at">configuration</span><span class="op">,</span></span>
+<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a>      port<span class="op">:</span> info<span class="op">.</span><span class="at">port</span><span class="op">,</span></span>
+<span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a>    })</span>
+<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1"></a><span class="fu">injectWebSocket</span>(server)</span></code></pre></div>
+<p>IMPORTANT! Some extensions use the <code>onUpgrade</code> and
+<code>onRequest</code> hooks, which will not be fired in this
+scenario.</p>
+<h3 id="bun">Bun</h3>
+<p>Since v4, Hocuspocus uses crossws under the hood, so it runs beyond
+Node.js. On Bun, instantiate <code>Hocuspocus</code> directly and bridge
+<code>crossws</code> to <code>Bun.serve</code>:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode ts"><code class="sourceCode typescript"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { Logger } <span class="im">from</span> <span class="st">&quot;@hocuspocus/extension-logger&quot;</span><span class="op">;</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { Hocuspocus } <span class="im">from</span> <span class="st">&quot;@hocuspocus/server&quot;</span><span class="op">;</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> crossws <span class="im">from</span> <span class="st">&quot;crossws/adapters/bun&quot;</span><span class="op">;</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> hocuspocus <span class="op">=</span> <span class="kw">new</span> <span class="fu">Hocuspocus</span>({</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    extensions<span class="op">:</span> [<span class="kw">new</span> <span class="fu">Logger</span>()]<span class="op">,</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>})<span class="op">;</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> ws <span class="op">=</span> <span class="fu">crossws</span>({</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    hooks<span class="op">:</span> {</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>        <span class="fu">open</span>(peer) {</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>            <span class="co">// Use peer methods instead of peer.websocket to avoid</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>            <span class="co">// Bun&#39;s Proxy `this` binding issue with ServerWebSocket</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>            <span class="kw">const</span> wsLike <span class="op">=</span> {</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>                <span class="kw">get</span> <span class="fu">readyState</span>() {</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">return</span> peer<span class="op">.</span><span class="at">websocket</span><span class="op">.</span><span class="at">readyState</span> <span class="op">??</span> <span class="dv">3</span><span class="op">;</span> <span class="co">// 3 = CLOSED</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>                }<span class="op">,</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>                <span class="fu">send</span>(data<span class="op">:</span> <span class="dt">any</span>) {</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>                    peer<span class="op">.</span><span class="fu">send</span>(data)<span class="op">;</span></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>                }<span class="op">,</span></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>                <span class="fu">close</span>(code<span class="op">?:</span> <span class="dt">number</span><span class="op">,</span> reason<span class="op">?:</span> <span class="dt">string</span>) {</span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>                    peer<span class="op">.</span><span class="fu">close</span>(code<span class="op">,</span> reason)<span class="op">;</span></span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>                }<span class="op">,</span></span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>            }<span class="op">;</span></span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>            <span class="kw">const</span> clientConnection <span class="op">=</span> hocuspocus<span class="op">.</span><span class="fu">handleConnection</span>(</span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>                wsLike<span class="op">,</span></span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>                peer<span class="op">.</span><span class="at">request</span> <span class="im">as</span> Request<span class="op">,</span></span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a>            )<span class="op">;</span></span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>            (peer <span class="im">as</span> <span class="dt">any</span>)<span class="op">.</span><span class="at">_hocuspocus</span> <span class="op">=</span> clientConnection<span class="op">;</span></span>
+<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a>        }<span class="op">,</span></span>
+<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a>        <span class="fu">message</span>(peer<span class="op">,</span> message) {</span>
+<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a>            (peer <span class="im">as</span> <span class="dt">any</span>)<span class="op">.</span><span class="at">_hocuspocus</span><span class="op">?.</span><span class="fu">handleMessage</span>(message<span class="op">.</span><span class="fu">uint8Array</span>())<span class="op">;</span></span>
+<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a>        }<span class="op">,</span></span>
+<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a>        <span class="fu">close</span>(peer<span class="op">,</span> <span class="bu">event</span>) {</span>
+<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a>            (peer <span class="im">as</span> <span class="dt">any</span>)<span class="op">.</span><span class="at">_hocuspocus</span><span class="op">?.</span><span class="fu">handleClose</span>({</span>
+<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a>                code<span class="op">:</span> <span class="bu">event</span><span class="op">.</span><span class="at">code</span><span class="op">,</span></span>
+<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a>                reason<span class="op">:</span> <span class="bu">event</span><span class="op">.</span><span class="at">reason</span><span class="op">,</span></span>
+<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a>            })<span class="op">;</span></span>
+<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a>        }<span class="op">,</span></span>
+<span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1"></a>        <span class="fu">error</span>(peer<span class="op">,</span> error) {</span>
+<span id="cb4-41"><a href="#cb4-41" aria-hidden="true" tabindex="-1"></a>            <span class="bu">console</span><span class="op">.</span><span class="fu">error</span>(<span class="st">&quot;WebSocket error for peer:&quot;</span><span class="op">,</span> peer<span class="op">.</span><span class="at">id</span>)<span class="op">;</span></span>
+<span id="cb4-42"><a href="#cb4-42" aria-hidden="true" tabindex="-1"></a>            <span class="bu">console</span><span class="op">.</span><span class="fu">error</span>(error)<span class="op">;</span></span>
+<span id="cb4-43"><a href="#cb4-43" aria-hidden="true" tabindex="-1"></a>        }<span class="op">,</span></span>
+<span id="cb4-44"><a href="#cb4-44" aria-hidden="true" tabindex="-1"></a>    }<span class="op">,</span></span>
+<span id="cb4-45"><a href="#cb4-45" aria-hidden="true" tabindex="-1"></a>})<span class="op">;</span></span>
+<span id="cb4-46"><a href="#cb4-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-47"><a href="#cb4-47" aria-hidden="true" tabindex="-1"></a>Bun<span class="op">.</span><span class="fu">serve</span>({</span>
+<span id="cb4-48"><a href="#cb4-48" aria-hidden="true" tabindex="-1"></a>    port<span class="op">:</span> <span class="dv">8000</span><span class="op">,</span></span>
+<span id="cb4-49"><a href="#cb4-49" aria-hidden="true" tabindex="-1"></a>    websocket<span class="op">:</span> ws<span class="op">.</span><span class="at">websocket</span><span class="op">,</span></span>
+<span id="cb4-50"><a href="#cb4-50" aria-hidden="true" tabindex="-1"></a>    <span class="fu">fetch</span>(request<span class="op">,</span> server) {</span>
+<span id="cb4-51"><a href="#cb4-51" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (request<span class="op">.</span><span class="at">headers</span><span class="op">.</span><span class="fu">get</span>(<span class="st">&quot;upgrade&quot;</span>) <span class="op">===</span> <span class="st">&quot;websocket&quot;</span>) {</span>
+<span id="cb4-52"><a href="#cb4-52" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> ws<span class="op">.</span><span class="fu">handleUpgrade</span>(request<span class="op">,</span> server)<span class="op">;</span></span>
+<span id="cb4-53"><a href="#cb4-53" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb4-54"><a href="#cb4-54" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-55"><a href="#cb4-55" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="kw">new</span> <span class="fu">Response</span>(<span class="st">&quot;Welcome to Hocuspocus!&quot;</span>)<span class="op">;</span></span>
+<span id="cb4-56"><a href="#cb4-56" aria-hidden="true" tabindex="-1"></a>    }<span class="op">,</span></span>
+<span id="cb4-57"><a href="#cb4-57" aria-hidden="true" tabindex="-1"></a>})<span class="op">;</span></span></code></pre></div>
+<h3 id="deno">Deno</h3>
+<p>Deno exposes <code>Deno.upgradeWebSocket()</code> and standard
+<code>WebSocket</code> events, which map cleanly to
+<code>handleConnection()</code>:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode ts"><code class="sourceCode typescript"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { Hocuspocus } <span class="im">from</span> <span class="st">&quot;@hocuspocus/server&quot;</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> hocuspocus <span class="op">=</span> <span class="kw">new</span> <span class="fu">Hocuspocus</span>({</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  name<span class="op">:</span> <span class="st">&quot;collaboration&quot;</span><span class="op">,</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>Deno<span class="op">.</span><span class="fu">serve</span>((req) <span class="kw">=&gt;</span> {</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (req<span class="op">.</span><span class="at">headers</span><span class="op">.</span><span class="fu">get</span>(<span class="st">&quot;upgrade&quot;</span>) <span class="op">!==</span> <span class="st">&quot;websocket&quot;</span>) {</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="kw">new</span> <span class="fu">Response</span>(<span class="kw">null</span><span class="op">,</span> { status<span class="op">:</span> <span class="dv">501</span> })</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> { socket<span class="op">,</span> response } <span class="op">=</span> Deno<span class="op">.</span><span class="fu">upgradeWebSocket</span>(req)</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>  socket<span class="op">.</span><span class="at">binaryType</span> <span class="op">=</span> <span class="st">&quot;arraybuffer&quot;</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> clientConnection <span class="op">=</span> hocuspocus<span class="op">.</span><span class="fu">handleConnection</span>(socket<span class="op">,</span> req)</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>  socket<span class="op">.</span><span class="fu">addEventListener</span>(<span class="st">&quot;message&quot;</span><span class="op">,</span> (<span class="bu">event</span>) <span class="kw">=&gt;</span> {</span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>    clientConnection<span class="op">.</span><span class="fu">handleMessage</span>(<span class="kw">new</span> <span class="bu">Uint8Array</span>(<span class="bu">event</span><span class="op">.</span><span class="at">data</span>))</span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>  })</span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>  socket<span class="op">.</span><span class="fu">addEventListener</span>(<span class="st">&quot;close&quot;</span><span class="op">,</span> (<span class="bu">event</span>) <span class="kw">=&gt;</span> {</span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>    clientConnection<span class="op">.</span><span class="fu">handleClose</span>({ code<span class="op">:</span> <span class="bu">event</span><span class="op">.</span><span class="at">code</span><span class="op">,</span> reason<span class="op">:</span> <span class="bu">event</span><span class="op">.</span><span class="at">reason</span> })</span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>  })</span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> response</span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
+<p>The exact plumbing depends on your runtime, but the building blocks
+are the same: forward the WebSocket, <code>Request</code>, and optional
+context to <code>handleConnection()</code>, then dispatch incoming
+messages and close events to the returned
+<code>ClientConnection</code>.</p>
+<h3 id="koa">Koa</h3>
+<p>Like the Express example above, the v4 recipe uses the
+<code>crossws</code> Node adapter on the underlying HTTP server:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode ts"><code class="sourceCode typescript"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { Logger } <span class="im">from</span> <span class="st">&#39;@hocuspocus/extension-logger&#39;</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { Hocuspocus<span class="op">,</span> <span class="kw">type</span> WebSocketLike } <span class="im">from</span> <span class="st">&#39;@hocuspocus/server&#39;</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { createServer } <span class="im">from</span> <span class="st">&#39;node:http&#39;</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> crossws <span class="im">from</span> <span class="st">&#39;crossws/adapters/node&#39;</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> Koa <span class="im">from</span> <span class="st">&#39;koa&#39;</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> hocuspocus <span class="op">=</span> <span class="kw">new</span> <span class="fu">Hocuspocus</span>({</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>  extensions<span class="op">:</span> [<span class="kw">new</span> <span class="fu">Logger</span>()]<span class="op">,</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> app <span class="op">=</span> <span class="kw">new</span> <span class="fu">Koa</span>()</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>app<span class="op">.</span><span class="fu">use</span>(<span class="kw">async</span> (ctx) <span class="kw">=&gt;</span> {</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>  ctx<span class="op">.</span><span class="at">body</span> <span class="op">=</span> <span class="st">&#39;Hello World!&#39;</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> server <span class="op">=</span> <span class="fu">createServer</span>(app<span class="op">.</span><span class="fu">callback</span>())</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> ws <span class="op">=</span> <span class="fu">crossws</span>({</span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>  hooks<span class="op">:</span> {</span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>    <span class="fu">open</span>(peer) {</span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>      <span class="kw">const</span> clientConnection <span class="op">=</span> hocuspocus<span class="op">.</span><span class="fu">handleConnection</span>(</span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>        peer<span class="op">.</span><span class="at">websocket</span> <span class="im">as</span> <span class="dt">unknown</span> <span class="im">as</span> WebSocketLike<span class="op">,</span></span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>        peer<span class="op">.</span><span class="at">request</span> <span class="im">as</span> Request<span class="op">,</span></span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>        { user_id<span class="op">:</span> <span class="dv">1234</span> }<span class="op">,</span></span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>      )</span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>      <span class="op">;</span>(peer <span class="im">as</span> <span class="dt">any</span>)<span class="op">.</span><span class="at">_hocuspocus</span> <span class="op">=</span> clientConnection</span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>    }<span class="op">,</span></span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a>    <span class="fu">message</span>(peer<span class="op">,</span> message) {</span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a>      <span class="op">;</span>(peer <span class="im">as</span> <span class="dt">any</span>)<span class="op">.</span><span class="at">_hocuspocus</span><span class="op">?.</span><span class="fu">handleMessage</span>(message<span class="op">.</span><span class="fu">uint8Array</span>())</span>
+<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a>    }<span class="op">,</span></span>
+<span id="cb6-32"><a href="#cb6-32" aria-hidden="true" tabindex="-1"></a>    <span class="fu">close</span>(peer<span class="op">,</span> <span class="bu">event</span>) {</span>
+<span id="cb6-33"><a href="#cb6-33" aria-hidden="true" tabindex="-1"></a>      <span class="op">;</span>(peer <span class="im">as</span> <span class="dt">any</span>)<span class="op">.</span><span class="at">_hocuspocus</span><span class="op">?.</span><span class="fu">handleClose</span>({</span>
+<span id="cb6-34"><a href="#cb6-34" aria-hidden="true" tabindex="-1"></a>        code<span class="op">:</span> <span class="bu">event</span><span class="op">.</span><span class="at">code</span><span class="op">,</span></span>
+<span id="cb6-35"><a href="#cb6-35" aria-hidden="true" tabindex="-1"></a>        reason<span class="op">:</span> <span class="bu">event</span><span class="op">.</span><span class="at">reason</span><span class="op">,</span></span>
+<span id="cb6-36"><a href="#cb6-36" aria-hidden="true" tabindex="-1"></a>      })</span>
+<span id="cb6-37"><a href="#cb6-37" aria-hidden="true" tabindex="-1"></a>    }<span class="op">,</span></span>
+<span id="cb6-38"><a href="#cb6-38" aria-hidden="true" tabindex="-1"></a>    <span class="fu">error</span>(peer<span class="op">,</span> error) {</span>
+<span id="cb6-39"><a href="#cb6-39" aria-hidden="true" tabindex="-1"></a>      <span class="bu">console</span><span class="op">.</span><span class="fu">error</span>(<span class="st">&#39;WebSocket error for peer:&#39;</span><span class="op">,</span> peer<span class="op">.</span><span class="at">id</span>)</span>
+<span id="cb6-40"><a href="#cb6-40" aria-hidden="true" tabindex="-1"></a>      <span class="bu">console</span><span class="op">.</span><span class="fu">error</span>(error)</span>
+<span id="cb6-41"><a href="#cb6-41" aria-hidden="true" tabindex="-1"></a>    }<span class="op">,</span></span>
+<span id="cb6-42"><a href="#cb6-42" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb6-43"><a href="#cb6-43" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb6-44"><a href="#cb6-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-45"><a href="#cb6-45" aria-hidden="true" tabindex="-1"></a>server<span class="op">.</span><span class="fu">on</span>(<span class="st">&#39;upgrade&#39;</span><span class="op">,</span> (request<span class="op">,</span> socket<span class="op">,</span> head) <span class="kw">=&gt;</span> {</span>
+<span id="cb6-46"><a href="#cb6-46" aria-hidden="true" tabindex="-1"></a>  ws<span class="op">.</span><span class="fu">handleUpgrade</span>(request<span class="op">,</span> socket<span class="op">,</span> head)</span>
+<span id="cb6-47"><a href="#cb6-47" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb6-48"><a href="#cb6-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-49"><a href="#cb6-49" aria-hidden="true" tabindex="-1"></a>server<span class="op">.</span><span class="fu">listen</span>(<span class="dv">1234</span>)</span></code></pre></div>
+<p>IMPORTANT! Some extensions use the <code>onRequest</code>,
+<code>onUpgrade</code> and <code>onListen</code> hooks, which will not
+be fired in this scenario.</p>
+<h3 id="php--laravel-draft">PHP / Laravel (Draft)</h3>
+<p>We've created a Laravel package to make integrating Laravel and
+Hocuspocus seamless.</p>
+<p>You can find details about it here: ueberdosis/hocuspocus-laravel</p>
+<p>The primary storage for Hocuspocus must be as a Y.Doc Uint8Array
+binary. At the moment, there are no compatible PHP libraries to read the
+YJS format therefore we have two options to access the data: save the
+data in a Laravel compatible format such as JSON <em>in addition</em> to
+the primary storage, or create a separate nodejs server with an API to
+read the primary storage, parse the YJS format and return it to
+Laravel.</p>
+<p><em>Note: Do not be tempted to store the Y.Doc as JSON and recreate
+it as YJS binary when the user connects. This will cause issues with
+merging of updates and content will duplicate on new connections. The
+data must be stored as binary to make use of the YJS format.</em></p>
+<h4 id="saving-the-data-in-primary-storage">Saving the data in primary
+storage</h4>
+<p>Use Laravels migration system to create a table to store the YJS
+binaries:</p>
+<pre><code>return new class extends Migration
+{
+    public function up()
+    {
+        Schema::create(&#39;documents&#39;, function (Blueprint $table) {
+            $table-&gt;id();
+            $table-&gt;binary(&#39;data&#39;);
+        });
+    }
+    public function down()
+    {
+        Schema::dropIfExists(&#39;documents&#39;);
+    }
+};</code></pre>
+<p>In the Hocuspocus server, you can use the dotenv library to retrieve
+the DB login details from <code>.env</code>:</p>
+<pre><code>import mysql from &#39;mysql2&#39;;
+import dotenv from &#39;dotenv&#39;;
+dotenv.config()
+const pool = mysql.createPool({
+    connectionLimit: 100, //important
+    host: &#39;127.0.0.1&#39;,
+    user: process.env.DB_USERNAME,
+    password: process.env.DB_PASSWORD,
+    database: process.env.DB_DATABASE,
+    debug: false
+});</code></pre>
+<p>And then use the <a href="database.html">database extension</a> to
+store and retrieve the binary using <code>pool.query</code>.</p>
+<h5 id="option-1-additionally-storing-the-data-in-another-format">Option
+1: Additionally storing the data in another format</h5>
+<p>Use the webhook extension to send requests to Laravel when the
+document is updated, with the document in JSON format (see here.</p>
+<h5
+id="option-2-retrieve-the-data-on-demand-using-a-separate-nodejs-daemon-advanced">Option
+2: Retrieve the data on demand using a separate nodejs daemon
+(advanced)</h5>
+<p>Create a nodejs server using the http module:</p>
+<pre><code>const server = http.createServer(
+...
+).listen(3000, &#39;127.0.0.1&#39;)</code></pre>
+<p>Use the dotenv package as above to retrieve the mysql login details
+and perform the mysql request. You can then use the YJS library to parse
+the binary data (<code>Y.applyUpdate(doc, row.data)</code>). You are
+free to format it in whatever way is needed and then return it to
+Laravel.</p>
+<h4 id="auth-integration">Auth integration</h4>
+<p>You can use the webhook extension for auth - rejecting the
+<code>onConnect</code> request will cause the Hocuspocus server to
+disconnect - however for security critical applications it is better to
+use a custom <code>onAuthenticate</code> hook as an attacker may be able
+to retrieve some data from the Hocuspocus server before The
+<code>onConnect</code> hooks are rejected.</p>
+<p>To authenticate with the Laravel server we can use Laravel's built-in
+authentication system using the session cookie and a CSRF token. Add an
+onAuthenticate hook to your Hocuspocus server script which passes along
+the headers (and therefore the session cookie) and add the CSRF token to
+a request to the Laravel server:</p>
+<pre><code>const hocusServer = new Server({
+  ...
+  onAuthenticate(data) {
+        return new Promise((resolve, reject) =&gt; {
+            // In v4, requestHeaders is a web-standard Headers object
+            const headers = Object.fromEntries(data.requestHeaders.entries());
+            headers[&quot;X-CSRF-TOKEN&quot;] = data.token;
+            axios.get(
+                process.env.APP_URL + &#39;/api/hocus&#39;,
+                { headers: headers },
+            ).then(function (response) {
+                if (response.status === 200)
+                    resolve()
+                else
+                    reject()
+            }).catch(function (error) {
+                reject()
+            })
+        })
+    },</code></pre>
+<p>And add a CSRF token to the request in the provider:</p>
+<pre><code>const provider = new HocuspocusProvider({
+  ...
+  token: &#39;{{ csrf_token() }}&#39;,</code></pre>
+<p>Finally, add a route in <code>api.php</code> to respond to the
+request. We can respond with an empty response and just use the request
+status to verify the authentication (i.e. status code 200 or 403). This
+example uses the built-in Laravel middleware to verify the session
+cookie and csrf token. You can add any further middleware here as needed
+such as <code>verified</code> or any custom middleware:</p>
+<pre><code>Route::middleware([&#39;web&#39;, &#39;auth&#39;])-&gt;get(&#39;/hocus&#39;, function (Request $request) {
+    return response(&#39;&#39;);
+});</code></pre>
+<p>That's it!</p>
+<h2 id="editing-a-document-locally">Editing a document locally</h2>
+<p>If you want to edit a document directly on the server (while keeping
+hooks and syncing running), the easiest way is to use Hocuspocus'
+<code>getDirectConnection</code> method.</p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode typescript"><code class="sourceCode typescript"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> hocuspocus <span class="op">=</span> <span class="kw">new</span> <span class="fu">Hocuspocus</span>()</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> docConnection <span class="op">=</span> <span class="cf">await</span> hocuspocus<span class="op">.</span><span class="fu">openDirectConnection</span>(<span class="st">&#39;my-document&#39;</span><span class="op">,</span> {})</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="cf">await</span> docConnection<span class="op">.</span><span class="fu">transact</span>((doc) <span class="kw">=&gt;</span> {</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  doc<span class="op">.</span><span class="fu">getMap</span>(<span class="st">&#39;test&#39;</span>)<span class="op">.</span><span class="fu">set</span>(<span class="st">&#39;a&#39;</span><span class="op">,</span> <span class="st">&#39;b&#39;</span>)</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a><span class="cf">await</span> docConnection<span class="op">.</span><span class="fu">disconnect</span>()</span></code></pre></div>
+<h3 id="keeping-the-document-warm-after-disconnect">Keeping the document
+warm after disconnect</h3>
+<p>By default <code>disconnect()</code> persists the document
+immediately and unloads it from memory once it resolves. If you expect
+to open another direct connection to the same document shortly after,
+pass <code>unloadImmediately: false</code>. The store is then scheduled
+via the debounce timer and the document is kept warm in memory, so the
+follow-up connection reuses it and repeated writes coalesce — mirroring
+how WebSocket connections behave on close.</p>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode typescript"><code class="sourceCode typescript"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="cf">await</span> docConnection<span class="op">.</span><span class="fu">disconnect</span>({ unloadImmediately<span class="op">:</span> <span class="kw">false</span> })</span></code></pre></div>
+<p>Note that with <code>unloadImmediately: false</code>, persistence is
+no longer guaranteed to have completed by the time
+<code>disconnect()</code> resolves.</p>
+</body>
+</html>

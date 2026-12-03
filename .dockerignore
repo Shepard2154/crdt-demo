@@ -1,0 +1,13 @@
+offline-builds
+.npm-cache
+data
+*.tar.gz
+*.zip
+*.env
+users.json
+config/users.json
+
+.offline-builds-previous
+tests
+
+npm-tarballs

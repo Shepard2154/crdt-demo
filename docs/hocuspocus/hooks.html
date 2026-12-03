@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Hooks</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+    /* CSS for syntax highlighting */
+    html { -webkit-text-size-adjust: 100%; }
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Hooks</h1>
+</header>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#introduction" id="toc-introduction">Introduction</a></li>
+<li><a href="#lifecycle" id="toc-lifecycle">Lifecycle</a></li>
+<li><a href="#the-hook-chain" id="toc-the-hook-chain">The hook
+chain</a></li>
+<li><a href="#summary-table" id="toc-summary-table">Summary
+Table</a></li>
+<li><a href="#usage" id="toc-usage">Usage</a></li>
+<li><a href="#hooks" id="toc-hooks">Hooks</a>
+<ul>
+<li><a href="#beforehandlemessage"
+id="toc-beforehandlemessage">beforeHandleMessage</a></li>
+<li><a href="#afterhandlemessage"
+id="toc-afterhandlemessage">afterHandleMessage</a></li>
+<li><a href="#connected" id="toc-connected">connected</a></li>
+<li><a href="#onauthenticate"
+id="toc-onauthenticate">onAuthenticate</a></li>
+<li><a href="#ontokensync" id="toc-ontokensync">onTokenSync</a></li>
+<li><a href="#beforehandleawareness"
+id="toc-beforehandleawareness">beforeHandleAwareness</a></li>
+<li><a href="#onawarenessupdate"
+id="toc-onawarenessupdate">onAwarenessUpdate</a></li>
+<li><a href="#onchange" id="toc-onchange">onChange</a></li>
+<li><a href="#onconfigure" id="toc-onconfigure">onConfigure</a></li>
+<li><a href="#onconnect" id="toc-onconnect">onConnect</a></li>
+<li><a href="#ondestroy" id="toc-ondestroy">onDestroy</a></li>
+<li><a href="#ondisconnect" id="toc-ondisconnect">onDisconnect</a></li>
+<li><a href="#onlisten" id="toc-onlisten">onListen</a></li>
+<li><a href="#onloaddocument"
+id="toc-onloaddocument">onLoadDocument</a></li>
+<li><a href="#afterloaddocument"
+id="toc-afterloaddocument">afterLoadDocument</a></li>
+<li><a href="#onrequest" id="toc-onrequest">onRequest</a></li>
+<li><a href="#onstoredocument"
+id="toc-onstoredocument">onStoreDocument</a></li>
+<li><a href="#onupgrade" id="toc-onupgrade">onUpgrade</a></li>
+<li><a href="#onstateless" id="toc-onstateless">onStateless</a></li>
+<li><a href="#beforesync" id="toc-beforesync">beforeSync</a></li>
+<li><a href="#beforebroadcaststateless"
+id="toc-beforebroadcaststateless">beforeBroadcastStateless</a></li>
+<li><a href="#afterunloaddocument"
+id="toc-afterunloaddocument">afterUnloadDocument</a></li>
+</ul></li>
+</ul>
+</nav>
+<p><a href="index.html">Hocuspocus offline</a> · <a
+href="../postgresql.html">Руководство PostgreSQL</a></p>
+<h2 id="introduction">Introduction</h2>
+<p>Hocuspocus offers hooks to extend its functionality and integrate it
+into existing applications. Hooks are configured as simple methods the
+same way as other configuration options are.</p>
+<p>Hooks accept a hook payload as first argument. The payload is an
+object that contains data you can use and manipulate, allowing you to
+built complex things on top of this simple mechanic, like
+extensions.</p>
+<p>Hooks are required to return a Promise; the easiest way to do that is
+to mark the function as <code>async</code> (Node.js 22+ is required
+since v4). In this way, you can do things like executing API requests,
+running DB queries, trigger webhooks or whatever you need to do to
+integrate it into your application.</p>
+<p>Since v4, hook payloads use web-standard <code>Request</code> and
+<code>Headers</code> objects instead of Node.js
+<code>IncomingMessage</code> and <code>IncomingHttpHeaders</code>. Read
+headers with <code>requestHeaders.get('authorization')</code> rather
+than <code>requestHeaders['authorization']</code>. The
+<code>onUpgrade</code> and <code>onRequest</code> hooks are the
+exception — they still use Node.js types because they operate at the
+HTTP level before the WebSocket upgrade.</p>
+<h2 id="lifecycle">Lifecycle</h2>
+<p>Hooks will be called on different stages of the Hocuspocus lifecycle.
+For example the <code>onListen</code> hook will be called when you call
+the <code>listen()</code> method on the server instance.</p>
+<p>Some hooks allow you not only to react to those events but also to
+intercept them. For example the <code>onConnect</code> hook will be
+fired when a new connection is made to underlying websocket server. By
+rejecting the Promise in your hook (or throwing an empty exception if
+using async) you can terminate the connection and stop the chain.</p>
+<h2 id="the-hook-chain">The hook chain</h2>
+<p>Extensions use hooks to add additional functionality to Hocuspocus.
+They will be called one after another in the order of their registration
+with your configuration as the last part of the chain.</p>
+<p>If the Promise in a hook is rejected it will not be called for the
+following extensions or your configuration. It's like a stack of
+middlewares a request has to go through. Keep that in mind when working
+with hooks.</p>
+<p>By way of illustration, if a user isn’t allowed to connect: Just
+throw an error in the <code>onAuthenticate()</code> hook. Nice, isn’t
+it?</p>
+<h2 id="summary-table">Summary Table</h2>
+<table>
+<thead>
+<tr>
+<th>Hook</th>
+<th>Description</th>
+<th>Link</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>beforeHandleMessage</code></td>
+<td>Before handling a message</td>
+<td><a href="hooks.html#beforehandlemessage">Read more</a></td>
+</tr>
+<tr>
+<td><code>afterHandleMessage</code></td>
+<td>After an inbound message has been handled</td>
+<td><a href="hooks.html#afterhandlemessage">Read more</a></td>
+</tr>
+<tr>
+<td><code>beforeHandleAwareness</code></td>
+<td>Before applying an inbound awareness update</td>
+<td><a href="hooks.html#beforehandleawareness">Read more</a></td>
+</tr>
+<tr>
+<td><code>onConnect</code></td>
+<td>When a connection is established</td>
+<td><a href="hooks.html#onconnect">Read more</a></td>
+</tr>
+<tr>
+<td><code>connected</code></td>
+<td>After a connection has been establied</td>
+<td><a href="hooks.html#connected">Read more</a></td>
+</tr>
+<tr>
+<td><code>onAuthenticate</code></td>
+<td>When authentication is required</td>
+<td><a href="hooks.html#onauthenticate">Read more</a></td>
+</tr>
+<tr>
+<td><code>onAwarenessUpdate</code></td>
+<td>When awareness changed</td>
+<td><a href="hooks.html#onawarenessupdate">Read more</a></td>
+</tr>
+<tr>
+<td><code>onLoadDocument</code></td>
+<td>During the creation of a new document</td>
+<td><a href="hooks.html#onloaddocument">Read more</a></td>
+</tr>
+<tr>
+<td><code>afterLoadDocument</code></td>
+<td>After a document is created</td>
+<td><a href="hooks.html#afterloaddocument">Read more</a></td>
+</tr>
+<tr>
+<td><code>onChange</code></td>
+<td>When a document has changed</td>
+<td><a href="hooks.html#onchange">Read more</a></td>
+</tr>
+<tr>
+<td><code>onDisconnect</code></td>
+<td>When a connection was closed</td>
+<td><a href="hooks.html#ondisconnect">Read more</a></td>
+</tr>
+<tr>
+<td><code>onListen</code></td>
+<td>When the server is initialized</td>
+<td><a href="hooks.html#onlisten">Read more</a></td>
+</tr>
+<tr>
+<td><code>onDestroy</code></td>
+<td>When the server will be destroyed</td>
+<td><a href="hooks.html#ondestroy">Read more</a></td>
+</tr>
+<tr>
+<td><code>onConfigure</code></td>
+<td>When the server has been configured</td>
+<td><a href="hooks.html#onconfigure">Read more</a></td>
+</tr>
+<tr>
+<td><code>onRequest</code></td>
+<td>When a HTTP request comes in</td>
+<td><a href="hooks.html#onrequest">Read more</a></td>
+</tr>
+<tr>
+<td><code>onStoreDocument</code></td>
+<td>When a document has been changed</td>
+<td><a href="hooks.html#onstoredocument">Read more</a></td>
+</tr>
+<tr>
+<td><code>onUpgrade</code></td>
+<td>When the WebSocket connection is upgraded</td>
+<td><a href="hooks.html#onupgrade">Read more</a></td>
+</tr>
+<tr>
+<td><code>onStateless</code></td>
+<td>When the Stateless message is received</td>
+<td><a href="hooks.html#onstateless">Read more</a></td>
+</tr>
+<tr>
+<td><code>beforeBroadcastStateless</code></td>
+<td>Before broadcast a stateless message</td>
+<td><a href="hooks.html#beforebroadcaststateless">Read more</a></td>
+</tr>
+<tr>
+<td><code>afterUnloadDocument</code></td>
+<td>When a document is closed</td>
+<td><a href="hooks.html#afterunloaddocument">Read more</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="usage">Usage</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode js"><code class="sourceCode javascript"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { <span class="bu">Server</span> } <span class="im">from</span> <span class="st">&quot;@hocuspocus/server&quot;</span><span class="op">;</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> server <span class="op">=</span> <span class="kw">new</span> <span class="bu">Server</span>({</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">async</span> <span class="fu">onAuthenticate</span>({ documentName<span class="op">,</span> token }) {</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Could be an API call, DB query or whatever …</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="co">// The endpoint should return 200 OK in case the user is authenticated, and an http error</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="co">// in case the user is not.</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> axios<span class="op">.</span><span class="fu">get</span>(<span class="st">&quot;/user&quot;</span><span class="op">,</span> {</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>      <span class="dt">headers</span><span class="op">:</span> {</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>        <span class="dt">Authorization</span><span class="op">:</span> <span class="vs">`Bearer </span><span class="sc">${</span>token<span class="sc">}</span><span class="vs">`</span><span class="op">,</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>      }<span class="op">,</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    })<span class="op">;</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>})<span class="op">;</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>server<span class="op">.</span><span class="fu">listen</span>()<span class="op">;</span></span></code></pre></div>
+<h2 id="hooks">Hooks</h2>
+<h3 id="beforehandlemessage">beforeHandleMessage</h3>
+<p>The <code>beforeHandleMessage</code> hooks are called when a message
+was received by the server, directly before handling / applying it. The
+hook can be used to reject a message (e.g. if the authentication token
+has expired), or even to check the update message and reject / accept it
+based on custom rules. If you throw an error in the hook, the connection
+will be closed. You can return a custom code / reason by throwing an
+error that implements CloseEvent (see example below).</p>
+<p><strong>Hook payload</strong></p>
+<p>The <code>data</code> passed to the <code>beforeHandleMessage</code>
+hook has the following attributes:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode js"><code class="sourceCode javascript"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { URLSearchParams } <span class="im">from</span> <span class="st">&quot;url&quot;</span><span class="op">;</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { Doc } <span class="im">from</span> <span class="st">&quot;yjs&quot;</span><span class="op">;</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { <span class="bu">CloseEvent</span> } <span class="im">from</span> <span class="st">&quot;@hocuspocus/common&quot;</span><span class="op">;</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> data <span class="op">=</span> {</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">clientsCount</span><span class="op">:</span> number<span class="op">,</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">context</span><span class="op">:</span> any<span class="op">,</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">document</span><span class="op">:</span> Doc<span class="op">,</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">documentName</span><span class="op">:</span> string<span class="op">,</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">instance</span><span class="op">:</span> Hocuspocus<span class="op">,</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>  <span class="dt">requestHeaders</span><span class="op">:</span> Headers<span class="op">,</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>  <span class="dt">requestParameters</span><span class="op">:</span> URLSearchParams<span class="op">,</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>  <span class="dt">update</span><span class="op">:</span> <span class="bu">Uint8Array</span><span class="op">,</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>  <span class="dt">socketId</span><span class="op">:</span> string<span class="op">,</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>}<span class="op">;</span></span></code></pre></div>
+<p>Context contains the data provided in former <code>onConnect</code>
+hooks.</p>
+<p><strong>Example</strong></p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode js"><code class="sourceCode javascript"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { debounce } <span class="im">from</span> <span class="st">&quot;debounce&quot;</span><span class="op">;</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { <span class="bu">Server</span> } <span class="im">from</span> <span class="st">&quot;@hocuspocus/server&quot;</span><span class="op">;</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { TiptapTransformer } <span class="im">from</span> <span class="st">&quot;@hocuspocus/transformer&quot;</span><span class="op">;</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { writeFile } <span class="im">from</span> <span class="st">&quot;fs&quot;</span><span class="op">;</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> debounced<span class="op">;</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> server <span class="op">=</span> <span class="kw">new</span> <span class="bu">Server</span>({</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">beforeHandleMessage</span>(data) {</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (data<span class="op">.</span><span class="at">context</span><span class="op">.</span><span class="at">tokenExpiresAt</span> <span class="op">&lt;=</span> <span class="kw">new</span> <span class="bu">Date</span>()) {</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>      <span class="kw">const</span> <span class="dt">error</span><span class="op">:</span> <span class="bu">CloseEvent</span> <span class="op">=</span> {</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>        <span class="dt">reason</span><span class="op">:</span> <span class="st">&quot;Token expired&quot;</span><span class="op">,</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>      }<span class="op">;</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>      <span class="cf">throw</span> error<span class="op">;</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>})<span class="op">;</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>server<span class="op">.</span><span class="fu">listen</span>()<span class="op">;</span></span></code></pre></div>
+<h3 id="afterhandlemessage">afterHandleMessage</h3>
+<p>The <code>afterHandleMessage</code> hooks are called after an inbound
+message has been handled — that is, after the Yjs update has been
+applied to the document. It is the counterpart to
+<code>beforeHandleMessage</code>. The hook fires whether the apply
+resolved or threw, but it does <strong>not</strong> fire when
+<code>beforeHandleMessage</code> rejected the message (in that case the
+message is never applied).</p>
+<p>Use it to react to applied updates, e.g. for metrics, logging, or
+triggering side effects once the document state has changed.</p>
+<p><strong>Hook payload</strong></p>
+<p>The <code>data</code> passed to the <code>afterHandleMessage</code>
+hook has the following attributes:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode js"><code class="sourceCode javascript"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { URLSearchParams } <span class="im">from</span> <span class="st">&quot;url&quot;</span><span class="op">;</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { Doc } <span class="im">from</span> <span class="st">&quot;yjs&quot;</span><span class="op">;</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> type { Connection } <span class="im">from</span> <span class="st">&quot;@hocuspocus/server&quot;</span><span class="op">;</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> data <span class="op">=</span> {</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">clientsCount</span><span class="op">:</span> number<span class="op">,</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">context</span><span class="op">:</span> any<span class="op">,</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">document</span><span class="op">:</span> Doc<span class="op">,</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">documentName</span><span class="op">:</span> string<span class="op">,</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">instance</span><span class="op">:</span> Hocuspocus<span class="op">,</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>  <span class="dt">requestHeaders</span><span class="op">:</span> Headers<span class="op">,</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>  <span class="dt">requestParameters</span><span class="op">:</span> URLSearchParams<span class="op">,</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>  <span class="dt">update</span><span class="op">:</span> <span class="bu">Uint8Array</span><span class="op">,</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>  <span class="dt">socketId</span><span class="op">:</span> string<span class="op">,</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>  <span class="dt">connection</span><span class="op">:</span> Connection<span class="op">,</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>}<span class="op">;</span></span></code></pre></div>
+<p>Context contains the data provided in former <code>onConnect</code>
+hooks.</p>
+<p><strong>Example</strong></p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode js"><code class="sourceCode javascript"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { <span class="bu">Server</span> } <span class="im">from</span> <span class="st">&quot;@hocuspocus/server&quot;</span><span class="op">;</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> server <span class="op">=</span> <span class="kw">new</span> <span class="bu">Server</span>({</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">async</span> <span class="fu">afterHandleMessage</span>({ documentName<span class="op">,</span> context }) {</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="bu">console</span><span class="op">.</span><span class="fu">log</span>(<span class="vs">`Applied an update to &quot;</span><span class="sc">${</span>documentName<span class="sc">}</span><span class="vs">&quot; for </span><span class="sc">${</span>context<span class="op">.</span><span class="at">user</span><span class="op">?.</span><span class="at">name</span><span class="sc">}</span><span class="vs">`</span>)<span class="op">;</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>})<span class="op">;</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>server<span class="op">.</span><span class="fu">listen</span>()<span class="op">;</span></span></code></pre></div>
+<h3 id="connected">connected</h3>
+<p>The <code>connected</code> hooks are called after a new connection
+has been successfully established.</p>
+<p><strong>Example</strong></p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode js"><code class="sourceCode javascript"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { <span class="bu">Server</span> } <span class="im">from</span> <span class="st">&quot;@hocuspocus/server&quot;</span><span class="op">;</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> server <span class="op">=</span> <span class="kw">new</span> <span class="bu">Server</span>({</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">async</span> <span class="fu">connected</span>() {</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    <span class="bu">console</span><span class="op">.</span><span class="fu">log</span>(<span class="st">&quot;connections:&quot;</span><span class="op">,</span> server<span class="op">.</span><span class="fu">getConnectionsCount</span>())<span class="op">;</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>})<span class="op">;</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>server<span class="op">.</span><span class="fu">listen</span>()<span class="op">;</span></span></code></pre></div>
+<h3 id="onauthenticate">onAuthenticate</h3>
+<p>The <code>onAuthenticate</code> hook will be called when the server
+receives an authentication request from the client provider. It should
+return a Promise. Throwing an exception or rejecting the Promise will
+terminate the connection. Note, if you do not specify a token, the hook
+is called with an empty string.</p>
+<p><strong>Hook payload</strong></p>
+<p>The <code>data</code> passed to the <code>onAuthenticate</code> hook
+has the following attributes:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode js"><code class="sourceCode javascript"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { URLSearchParams } <span class="im">from</span> <span class="st">&quot;url&quot;</span><span class="op">;</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { Doc } <span class="im">from</span> <span class="st">&quot;yjs&quot;</span><span class="op">;</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> data <span class="op">=</span> {</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">documentName</span><span class="op">:</span> string<span class="op">,</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">instance</span><span class="op">:</span> Hocuspocus<span class="op">,</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">requestHeaders</span><span class="op">:</span> Headers<span class="op">,</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">requestParameters</span><span class="op">:</span> URLSearchParams<span class="op">,</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">request</span><span class="op">:</span> Request<span class="op">,</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">socketId</span><span class="op">:</span> string<span class="op">,</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>  <span class="dt">token</span><span class="op">:</span> string<span class="op">,</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>  <span class="dt">providerVersion</span><span class="op">:</span> string <span class="op">|</span> <span class="kw">undefined</span><span class="op">,</span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>  <span class="dt">connection</span><span class="op">:</span> {</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>    <span class="dt">readOnly</span><span class="op">:</span> boolean<span class="op">,</span></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>}<span class="op">;</span></span></code></pre></div>
+<p><strong>Example</strong></p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode js"><code class="sourceCode javascript"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { <span class="bu">Server</span> } <span class="im">from</span> <span class="st">&quot;@hocuspocus/server&quot;</span><span class="op">;</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> server <span class="op">=</span> <span class="kw">new</span> <span class="bu">Server</span>({</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">async</span> <span class="fu">onAuthenticate</span>(data) {</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> { token } <span class="op">=</span> data<span class="op">;</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Example test if a user is authenticated using a</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    <span class="co">// request parameter</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (token <span class="op">!==</span> <span class="st">&quot;super-secret-token&quot;</span>) {</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>      <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">Error</span>(<span class="st">&quot;Not authorized!&quot;</span>)<span class="op">;</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Example to set a document to read only for the current user</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>    <span class="co">// thus changes will not be accepted and synced to other clients</span></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (someCondition <span class="op">===</span> <span class="kw">true</span>) {</span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>      data<span class="op">.</span><span class="at">connection</span><span class="op">.</span><span class="at">readOnly</span> <span class="op">=</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>    <span class="co">// You can set contextual data to use it in other hooks</span></span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {</span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>      <span class="dt">user</span><span class="op">:</span> {</span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>        <span class="dt">id</span><span class="op">:</span> <span class="dv">1234</span><span class="op">,</span></span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a>        <span class="dt">name</span><span class="op">:</span> <span class="st">&quot;John&quot;</span><span class="op">,</span></span>
+<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a>      }<span class="op">,</span></span>
+<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a>    }<span class="op">;</span></span>
+<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a>})<span class="op">;</span></span>
+<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a>server<span class="op">.</span><span class="fu">listen</span>()<span class="op">;</span></span></code></pre></div>
+<h3 id="ontokensync">onTokenSync</h3>
+<p>The <code>onTokenSync</code> hook is called when the server receives
+a token synchronization request from a connected provider. This enables
+the server to validate user tokens during active sessions without
+requiring a full reconnection.</p>
+<p><strong>Hook payload</strong></p>
+<p>The <code>data</code> passed to the <code>onTokenSync</code> hook has
+the following attributes:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode js"><code class="sourceCode javascript"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> data <span class="op">=</span> {</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">context</span><span class="op">:</span> any<span class="op">,</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">document</span><span class="op">:</span> Doc<span class="op">,</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">documentName</span><span class="op">:</span> string<span class="op">,</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">instance</span><span class="op">:</span> Hocuspocus<span class="op">,</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">requestHeaders</span><span class="op">:</span> Headers<span class="op">,</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">requestParameters</span><span class="op">:</span> URLSearchParams<span class="op">,</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">socketId</span><span class="op">:</span> string<span class="op">,</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">token</span><span class="op">:</span> string<span class="op">,</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">connectionConfig</span><span class="op">:</span> {</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>    <span class="dt">readOnly</span><span class="op">:</span> boolean<span class="op">,</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>  <span class="dt">connection</span><span class="op">:</span> Connection<span class="op">,</span></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>}<span class="op">;</span></span></code></pre></div>
+<p><strong>Example</strong></p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { <span class="bu">Server</span> } <span class="im">from</span> <span class="st">&quot;@hocuspocus/server&quot;</span><span class="op">;</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> server <span class="op">=</span> <span class="kw">new</span> <span class="bu">Server</span>({</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">async</span> <span class="fu">onTokenSync</span>({ token<span class="op">,</span> context<span class="op">,</span> connection }) {</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Validate the current token</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> isValid <span class="op">=</span> <span class="cf">await</span> <span class="fu">validateToken</span>(token)<span class="op">;</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="op">!</span>isValid) {</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>      <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">Error</span>(<span class="st">&quot;Token has expired or is invalid&quot;</span>)<span class="op">;</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Update permissions if changed</span></span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> permissions <span class="op">=</span> <span class="cf">await</span> <span class="fu">getUserPermissions</span>(context<span class="op">.</span><span class="at">userId</span>)<span class="op">;</span></span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (permissions<span class="op">.</span><span class="at">readOnly</span> <span class="op">!==</span> connection<span class="op">.</span><span class="at">readOnly</span>) {</span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>      connection<span class="op">.</span><span class="at">readOnly</span> <span class="op">=</span> permissions<span class="op">.</span><span class="at">readOnly</span><span class="op">;</span></span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> { <span class="dt">lastTokenSync</span><span class="op">:</span> <span class="kw">new</span> <span class="bu">Date</span>() }<span class="op">;</span></span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>})<span class="op">;</span></span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a>server<span class="op">.</span><span class="fu">listen</span>()<span class="op">;</span></span></code></pre></div>
+<p><strong>Provider Usage</strong></p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Provider sends token to server</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>provider<span class="op">.</span><span class="fu">sendToken</span>()<span class="op">;</span></span></code></pre></div>
+<p><strong>Server Usage</strong></p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Server requests token from provider</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> connection <span class="op">=</span> <span class="bu">document</span><span class="op">.</span><span class="at">connections</span><span class="op">.</span><span class="fu">values</span>()<span class="op">.</span><span class="fu">next</span>()<span class="op">.</span><span class="at">value</span><span class="op">?.</span><span class="at">connection</span><span class="op">;</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>connection<span class="op">.</span><span class="fu">requestToken</span>()<span class="op">;</span></span></code></pre></div>
+<h3 id="beforehandleawareness">beforeHandleAwareness</h3>
+<p>The <code>beforeHandleAwareness</code> hooks are called after the
+server has decoded an inbound awareness message and before it is applied
+to the document's awareness state. Unlike
+<code>onAwarenessUpdate</code>, which observes awareness changes after
+they have been applied, <code>beforeHandleAwareness</code> lets you
+inspect and rewrite the update before it lands in the document's
+awareness or is broadcast to peers.</p>
+<p>The hook receives the decoded per-client <code>states</code> as a
+mutable <code>Map</code> keyed by Yjs <code>clientId</code>. Mutate the
+map and the contained state objects in place to:</p>
+<ul>
+<li>Change fields on a state object (e.g. stamp a verified
+<code>user</code> over a client-supplied value).</li>
+<li><code>states.delete(clientId)</code> to drop a peer from the
+broadcast.</li>
+<li><code>states.set(clientId, ...)</code> to add or replace a synthetic
+state.</li>
+</ul>
+<p>The encoded update sent to peers reflects whatever the map looks like
+after every hook in the chain has run. Throw to reject the entire update
+— nothing is applied and nothing is broadcast.</p>
+<p>Multiple extensions chain naturally: each extension sees the map as
+mutated by the previous ones and can mutate it further. Extensions run
+before the configuration-level hook.</p>
+<p><strong>Hook payload</strong></p>
+<p>The <code>data</code> passed to the
+<code>beforeHandleAwareness</code> hook has the following
+attributes:</p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { Awareness } <span class="im">from</span> <span class="st">&#39;y-protocols/awareness&#39;</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> type { Connection<span class="op">,</span> TransactionOrigin } <span class="im">from</span> <span class="st">&#39;@hocuspocus/server&#39;</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> data <span class="op">=</span> {</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">awareness</span><span class="op">:</span> Awareness<span class="op">,</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">clientsCount</span><span class="op">:</span> number<span class="op">,</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>  <span class="co">// Connection context populated by `onAuthenticate`. `undefined` when the</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>  <span class="co">// update did not originate from a client connection (e.g. server-internal</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>  <span class="co">// writes via DirectConnection).</span></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">context</span><span class="op">:</span> any <span class="op">|</span> <span class="kw">undefined</span><span class="op">,</span></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>  <span class="dt">document</span><span class="op">:</span> <span class="bu">Document</span><span class="op">,</span></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>  <span class="dt">documentName</span><span class="op">:</span> string<span class="op">,</span></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>  <span class="dt">instance</span><span class="op">:</span> Hocuspocus<span class="op">,</span></span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>  <span class="dt">requestHeaders</span><span class="op">:</span> Headers<span class="op">,</span></span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>  <span class="dt">requestParameters</span><span class="op">:</span> URLSearchParams<span class="op">,</span></span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>  <span class="dt">socketId</span><span class="op">:</span> string<span class="op">,</span></span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a>  <span class="co">// Per-client awareness states decoded from the inbound update, keyed by</span></span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a>  <span class="co">// Yjs clientId. Mutate this map in place to rewrite the update.</span></span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a>  <span class="dt">states</span><span class="op">:</span> <span class="bu">Map</span><span class="op">&lt;</span>number<span class="op">,</span> Record<span class="op">&lt;</span>string<span class="op">,</span> any<span class="op">&gt;&gt;,</span></span>
+<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a>  <span class="co">// The TransactionOrigin that will be passed to applyAwarenessUpdate.</span></span>
+<span id="cb13-21"><a href="#cb13-21" aria-hidden="true" tabindex="-1"></a>  <span class="co">// Use isTransactionOrigin() to discriminate sources.</span></span>
+<span id="cb13-22"><a href="#cb13-22" aria-hidden="true" tabindex="-1"></a>  <span class="dt">transactionOrigin</span><span class="op">:</span> TransactionOrigin<span class="op">,</span></span>
+<span id="cb13-23"><a href="#cb13-23" aria-hidden="true" tabindex="-1"></a>  <span class="co">// Convenience shortcut: `origin.connection` when transactionOrigin is a</span></span>
+<span id="cb13-24"><a href="#cb13-24" aria-hidden="true" tabindex="-1"></a>  <span class="co">// ConnectionTransactionOrigin, otherwise undefined.</span></span>
+<span id="cb13-25"><a href="#cb13-25" aria-hidden="true" tabindex="-1"></a>  connection<span class="op">?:</span> Connection<span class="op">,</span></span>
+<span id="cb13-26"><a href="#cb13-26" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p><strong>Example: stamp a server-verified field over the client
+value</strong></p>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { <span class="bu">Server</span> } <span class="im">from</span> <span class="st">&#39;@hocuspocus/server&#39;</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> server <span class="op">=</span> <span class="kw">new</span> <span class="bu">Server</span>({</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">async</span> <span class="fu">beforeHandleAwareness</span>({ states<span class="op">,</span> context }) {</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> (<span class="kw">const</span> state <span class="kw">of</span> states<span class="op">.</span><span class="fu">values</span>()) {</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>      <span class="co">// Overwrite whatever the client claimed with what the server knows.</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>      state<span class="op">.</span><span class="at">user</span> <span class="op">=</span> context<span class="op">?.</span><span class="at">user</span> <span class="op">??</span> <span class="kw">null</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>server<span class="op">.</span><span class="fu">listen</span>()</span></code></pre></div>
+<p><strong>Example: reject the update entirely</strong></p>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { <span class="bu">Server</span> } <span class="im">from</span> <span class="st">&#39;@hocuspocus/server&#39;</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> server <span class="op">=</span> <span class="kw">new</span> <span class="bu">Server</span>({</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">async</span> <span class="fu">beforeHandleAwareness</span>({ context }) {</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (context<span class="op">?.</span><span class="at">readOnly</span>) {</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>      <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">Error</span>(<span class="st">&#39;Awareness updates not allowed for read-only sessions&#39;</span>)</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>server<span class="op">.</span><span class="fu">listen</span>()</span></code></pre></div>
+<h3 id="onawarenessupdate">onAwarenessUpdate</h3>
+<p>The <code>onAwarenessUpdate</code> hooks are called when awareness
+changed (Provider Awareness API).</p>
+<p><strong>Hook payload</strong></p>
+<p>The <code>data</code> passed to the <code>onAwarenessUpdate</code>
+hook has the following attributes:</p>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { Awareness } <span class="im">from</span> <span class="st">&#39;y-protocols/awareness&#39;</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> type { Connection<span class="op">,</span> TransactionOrigin } <span class="im">from</span> <span class="st">&#39;@hocuspocus/server&#39;</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> data <span class="op">=</span> {</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">document</span><span class="op">:</span> <span class="bu">Document</span><span class="op">,</span></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">documentName</span><span class="op">:</span> string<span class="op">,</span></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">instance</span><span class="op">:</span> Hocuspocus<span class="op">,</span></span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">update</span><span class="op">:</span> <span class="bu">Uint8Array</span><span class="op">,</span></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">added</span><span class="op">:</span> number[]<span class="op">,</span></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">updated</span><span class="op">:</span> number[]<span class="op">,</span></span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>  <span class="dt">removed</span><span class="op">:</span> number[]<span class="op">,</span></span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>  <span class="dt">awareness</span><span class="op">:</span> Awareness<span class="op">,</span></span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>  <span class="dt">states</span><span class="op">:</span> { <span class="dt">clientId</span><span class="op">:</span> number<span class="op">,</span> [<span class="dt">key</span><span class="op">:</span> string <span class="op">|</span> number]<span class="op">:</span> any }[]<span class="op">,</span></span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a>  <span class="co">// Structured origin of the awareness update (since v4)</span></span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a>  <span class="dt">transactionOrigin</span><span class="op">:</span> TransactionOrigin<span class="op">,</span></span>
+<span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a>  <span class="co">// Optional: the connection that triggered this update (since v4)</span></span>
+<span id="cb16-17"><a href="#cb16-17" aria-hidden="true" tabindex="-1"></a>  connection<span class="op">?:</span> Connection<span class="op">,</span></span>
+<span id="cb16-18"><a href="#cb16-18" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>Since v4 the payload is simplified. Connection-specific fields
+(<code>context</code>, <code>requestHeaders</code>,
+<code>requestParameters</code>, <code>socketId</code>) have been
+removed. Access them through the optional <code>connection</code> (e.g.
+<code>connection?.context</code>).</p>
+<p><strong>Example</strong></p>
+<div class="sourceCode" id="cb17"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> provider <span class="op">=</span> <span class="kw">new</span> <span class="fu">HocuspocusProvider</span>({</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">url</span><span class="op">:</span> <span class="st">&quot;ws://127.0.0.1:1234&quot;</span><span class="op">,</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">name</span><span class="op">:</span> <span class="st">&quot;example-document&quot;</span><span class="op">,</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">document</span><span class="op">:</span> ydoc<span class="op">,</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">onAwarenessUpdate</span><span class="op">:</span> ({ states }) <span class="kw">=&gt;</span> {</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>    currentStates <span class="op">=</span> states<span class="op">;</span></span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>})<span class="op">;</span></span></code></pre></div>
+<h3 id="onchange">onChange</h3>
+<p>The <code>onChange</code> hooks are called when the document itself
+has changed. It should return a Promise.</p>
+<p>It's important to understand that this hook is called just once per
+document. You can use it to react to changes by a specific connection,
+because we're passing <code>context</code> and <code>update</code> in
+the payload (see below).</p>
+<p>It's highly recommended to debounce extensive operations as this hook
+can be fired up to multiple times a second.</p>
+<p><strong>Hook payload</strong></p>
+<p>The <code>data</code> passed to the <code>onChange</code> hook has
+the following attributes:</p>
+<div class="sourceCode" id="cb18"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { URLSearchParams } <span class="im">from</span> <span class="st">&quot;url&quot;</span><span class="op">;</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { Doc } <span class="im">from</span> <span class="st">&quot;yjs&quot;</span><span class="op">;</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> type { TransactionOrigin } <span class="im">from</span> <span class="st">&quot;@hocuspocus/server&quot;</span><span class="op">;</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> data <span class="op">=</span> {</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">clientsCount</span><span class="op">:</span> number<span class="op">,</span></span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">context</span><span class="op">:</span> any<span class="op">,</span></span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">document</span><span class="op">:</span> Doc<span class="op">,</span></span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">documentName</span><span class="op">:</span> string<span class="op">,</span></span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">instance</span><span class="op">:</span> Hocuspocus<span class="op">,</span></span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>  <span class="dt">requestHeaders</span><span class="op">:</span> Headers<span class="op">,</span></span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a>  <span class="dt">requestParameters</span><span class="op">:</span> URLSearchParams<span class="op">,</span></span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a>  <span class="dt">update</span><span class="op">:</span> <span class="bu">Uint8Array</span><span class="op">,</span></span>
+<span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a>  <span class="dt">socketId</span><span class="op">:</span> string<span class="op">,</span></span>
+<span id="cb18-15"><a href="#cb18-15" aria-hidden="true" tabindex="-1"></a>  <span class="co">// Structured origin (since v4) — use isTransactionOrigin() and switch on .source</span></span>
+<span id="cb18-16"><a href="#cb18-16" aria-hidden="true" tabindex="-1"></a>  <span class="dt">transactionOrigin</span><span class="op">:</span> TransactionOrigin<span class="op">,</span></span>
+<span id="cb18-17"><a href="#cb18-17" aria-hidden="true" tabindex="-1"></a>}<span class="op">;</span></span></code></pre></div>
+<p>Context contains the data provided in former <code>onConnect</code>
+hooks.</p>
+<p><strong>Example</strong></p>
+<p>:::warning Use a primary storage The following example is not
+intended to be your primary storage as serializing to and deserializing
+from JSON will not store collaboration history steps but only the
+resulting document. This example is only meant to store the resulting
+document for the views of your application. For a primary storage, check
+out the <a href="database.html">Database extension</a>. :::</p>
+<div class="sourceCode" id="cb19"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { debounce } <span class="im">from</span> <span class="st">&quot;debounce&quot;</span><span class="op">;</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { <span class="bu">Server</span> } <span class="im">from</span> <span class="st">&quot;@hocuspocus/server&quot;</span><span class="op">;</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { TiptapTransformer } <span class="im">from</span> <span class="st">&quot;@hocuspocus/transformer&quot;</span><span class="op">;</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { writeFile } <span class="im">from</span> <span class="st">&quot;fs&quot;</span><span class="op">;</span></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> debounced<span class="op">;</span></span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> server <span class="op">=</span> <span class="kw">new</span> <span class="bu">Server</span>({</span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>  <span class="kw">async</span> <span class="fu">onChange</span>(data) {</span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> save <span class="op">=</span> () <span class="kw">=&gt;</span> {</span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>      <span class="co">// Convert the y-doc to something you can actually use in your views.</span></span>
+<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a>      <span class="co">// In this example we use the TiptapTransformer to get JSON from the given</span></span>
+<span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a>      <span class="co">// ydoc.</span></span>
+<span id="cb19-14"><a href="#cb19-14" aria-hidden="true" tabindex="-1"></a>      <span class="kw">const</span> prosemirrorJSON <span class="op">=</span> TiptapTransformer<span class="op">.</span><span class="fu">fromYdoc</span>(data<span class="op">.</span><span class="at">document</span>)<span class="op">;</span></span>
+<span id="cb19-15"><a href="#cb19-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-16"><a href="#cb19-16" aria-hidden="true" tabindex="-1"></a>      <span class="co">// Save your document. In a real-world app this could be a database query</span></span>
+<span id="cb19-17"><a href="#cb19-17" aria-hidden="true" tabindex="-1"></a>      <span class="co">// a webhook or something else</span></span>
+<span id="cb19-18"><a href="#cb19-18" aria-hidden="true" tabindex="-1"></a>      <span class="fu">writeFile</span>(<span class="vs">`/path/to/your/documents/</span><span class="sc">${</span>data<span class="op">.</span><span class="at">documentName</span><span class="sc">}</span><span class="vs">.json`</span><span class="op">,</span> prosemirrorJSON)<span class="op">;</span></span>
+<span id="cb19-19"><a href="#cb19-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-20"><a href="#cb19-20" aria-hidden="true" tabindex="-1"></a>      <span class="co">// Maybe you want to store the user who changed the document?</span></span>
+<span id="cb19-21"><a href="#cb19-21" aria-hidden="true" tabindex="-1"></a>      <span class="co">// Guess what, you have access to your custom context from the</span></span>
+<span id="cb19-22"><a href="#cb19-22" aria-hidden="true" tabindex="-1"></a>      <span class="co">// onConnect hook here. See authorization &amp; authentication for more</span></span>
+<span id="cb19-23"><a href="#cb19-23" aria-hidden="true" tabindex="-1"></a>      <span class="co">// details</span></span>
+<span id="cb19-24"><a href="#cb19-24" aria-hidden="true" tabindex="-1"></a>      <span class="bu">console</span><span class="op">.</span><span class="fu">log</span>(<span class="vs">`Document </span><span class="sc">${</span>data<span class="op">.</span><span class="at">documentName</span><span class="sc">}</span><span class="vs"> changed by </span><span class="sc">${</span>data<span class="op">.</span><span class="at">context</span><span class="op">.</span><span class="at">user</span><span class="op">.</span><span class="at">name</span><span class="sc">}</span><span class="vs">`</span>)<span class="op">;</span></span>
+<span id="cb19-25"><a href="#cb19-25" aria-hidden="true" tabindex="-1"></a>    }<span class="op">;</span></span>
+<span id="cb19-26"><a href="#cb19-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-27"><a href="#cb19-27" aria-hidden="true" tabindex="-1"></a>    debounced<span class="op">?.</span><span class="fu">clear</span>()<span class="op">;</span></span>
+<span id="cb19-28"><a href="#cb19-28" aria-hidden="true" tabindex="-1"></a>    debounced <span class="op">=</span> <span class="fu">debounce</span>(save<span class="op">,</span> <span class="dv">4000</span>)<span class="op">;</span></span>
+<span id="cb19-29"><a href="#cb19-29" aria-hidden="true" tabindex="-1"></a>    <span class="fu">debounced</span>()<span class="op">;</span></span>
+<span id="cb19-30"><a href="#cb19-30" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb19-31"><a href="#cb19-31" aria-hidden="true" tabindex="-1"></a>})<span class="op">;</span></span>
+<span id="cb19-32"><a href="#cb19-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-33"><a href="#cb19-33" aria-hidden="true" tabindex="-1"></a>server<span class="op">.</span><span class="fu">listen</span>()<span class="op">;</span></span></code></pre></div>
+<h3 id="onconfigure">onConfigure</h3>
+<p>The <code>onConfigure</code> hooks are called after the server was
+created. It should return a Promise.</p>
+<p><strong>Default configuration</strong></p>
+<p>If <code>configure()</code> is never called, you can get the default
+configuration by importing it:</p>
+<div class="sourceCode" id="cb20"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { defaultConfiguration } <span class="im">from</span> <span class="st">&quot;@hocuspocus/server&quot;</span><span class="op">;</span></span></code></pre></div>
+<p><strong>Hook payload</strong></p>
+<p>The <code>data</code> passed to the <code>onConfigure</code> hook has
+the following attributes:</p>
+<div class="sourceCode" id="cb21"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { Configuration } <span class="im">from</span> <span class="st">&quot;@hocuspocus/server&quot;</span><span class="op">;</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> data <span class="op">=</span> {</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">configuration</span><span class="op">:</span> Configuration<span class="op">,</span></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">version</span><span class="op">:</span> string<span class="op">,</span></span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">instance</span><span class="op">:</span> Hocuspocus<span class="op">,</span></span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>}<span class="op">;</span></span></code></pre></div>
+<p><strong>Example</strong></p>
+<div class="sourceCode" id="cb22"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { <span class="bu">Server</span> } <span class="im">from</span> <span class="st">&quot;@hocuspocus/server&quot;</span><span class="op">;</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> server <span class="op">=</span> <span class="kw">new</span> <span class="bu">Server</span>({</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">async</span> <span class="fu">onConfigure</span>(data) {</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Output some information</span></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">console</span><span class="op">.</span><span class="fu">log</span>(<span class="vs">`Server was configured!`</span>)<span class="op">;</span></span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>})<span class="op">;</span></span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>server<span class="op">.</span><span class="fu">listen</span>()<span class="op">;</span></span></code></pre></div>
+<h3 id="onconnect">onConnect</h3>
+<p>The <code>onConnect</code> hook will be called when a new connection
+is established. It should return a Promise. Throwing an exception or
+rejecting the Promise will terminate the connection.</p>
+<p><strong>Hook payload</strong></p>
+<p>The <code>data</code> passed to the <code>onConnect</code> hook has
+the following attributes:</p>
+<div class="sourceCode" id="cb23"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { URLSearchParams } <span class="im">from</span> <span class="st">&quot;url&quot;</span><span class="op">;</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { Doc } <span class="im">from</span> <span class="st">&quot;yjs&quot;</span><span class="op">;</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> data <span class="op">=</span> {</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">documentName</span><span class="op">:</span> string<span class="op">,</span></span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">instance</span><span class="op">:</span> Hocuspocus<span class="op">,</span></span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">request</span><span class="op">:</span> Request<span class="op">,</span></span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">requestHeaders</span><span class="op">:</span> Headers<span class="op">,</span></span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">requestParameters</span><span class="op">:</span> URLSearchParams<span class="op">,</span></span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">socketId</span><span class="op">:</span> string<span class="op">,</span></span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a>  <span class="dt">providerVersion</span><span class="op">:</span> string <span class="op">|</span> <span class="kw">undefined</span><span class="op">,</span></span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a>  <span class="dt">connection</span><span class="op">:</span> {</span>
+<span id="cb23-13"><a href="#cb23-13" aria-hidden="true" tabindex="-1"></a>    <span class="dt">readOnly</span><span class="op">:</span> boolean<span class="op">,</span></span>
+<span id="cb23-14"><a href="#cb23-14" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb23-15"><a href="#cb23-15" aria-hidden="true" tabindex="-1"></a>}<span class="op">;</span></span></code></pre></div>
+<p><strong>Example</strong></p>
+<div class="sourceCode" id="cb24"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { <span class="bu">Server</span> } <span class="im">from</span> <span class="st">&quot;@hocuspocus/server&quot;</span><span class="op">;</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> server <span class="op">=</span> <span class="kw">new</span> <span class="bu">Server</span>({</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">async</span> <span class="fu">onConnect</span>(data) {</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Output some information</span></span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">console</span><span class="op">.</span><span class="fu">log</span>(<span class="vs">`New websocket connection`</span>)<span class="op">;</span></span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>})<span class="op">;</span></span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>server<span class="op">.</span><span class="fu">listen</span>()<span class="op">;</span></span></code></pre></div>
+<h3 id="ondestroy">onDestroy</h3>
+<p>The <code>onDestroy</code> hooks are called after the server was shut
+down using the destroy method. It should return a Promise.</p>
+<p><strong>Hook payload</strong></p>
+<p>The <code>data</code> passed to the <code>onDestroy</code> hook has
+the following attributes:</p>
+<div class="sourceCode" id="cb25"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> data <span class="op">=</span> {</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">instance</span><span class="op">:</span> Hocuspocus<span class="op">,</span></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>}<span class="op">;</span></span></code></pre></div>
+<p><strong>Example</strong></p>
+<div class="sourceCode" id="cb26"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { <span class="bu">Server</span> } <span class="im">from</span> <span class="st">&quot;@hocuspocus/server&quot;</span><span class="op">;</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> server <span class="op">=</span> <span class="kw">new</span> <span class="bu">Server</span>({</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">async</span> <span class="fu">onDestroy</span>(data) {</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Output some information</span></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">console</span><span class="op">.</span><span class="fu">log</span>(<span class="vs">`Server was shut down!`</span>)<span class="op">;</span></span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>})<span class="op">;</span></span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>server<span class="op">.</span><span class="fu">listen</span>()<span class="op">;</span></span></code></pre></div>
+<h3 id="ondisconnect">onDisconnect</h3>
+<p>The <code>onDisconnect</code> hooks are called when a connection is
+terminated. It should return a Promise.</p>
+<p><strong>Hook payload</strong></p>
+<p>The <code>data</code> passed to the <code>onDisconnect</code> hook
+has the following attributes:</p>
+<div class="sourceCode" id="cb27"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { URLSearchParams } <span class="im">from</span> <span class="st">&quot;url&quot;</span><span class="op">;</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { Doc } <span class="im">from</span> <span class="st">&quot;yjs&quot;</span><span class="op">;</span></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> data <span class="op">=</span> {</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">clientsCount</span><span class="op">:</span> number<span class="op">,</span></span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">context</span><span class="op">:</span> any<span class="op">,</span></span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">document</span><span class="op">:</span> <span class="bu">Document</span><span class="op">,</span></span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">documentName</span><span class="op">:</span> string<span class="op">,</span></span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">instance</span><span class="op">:</span> Hocuspocus<span class="op">,</span></span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">requestHeaders</span><span class="op">:</span> Headers<span class="op">,</span></span>
+<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a>  <span class="dt">requestParameters</span><span class="op">:</span> URLSearchParams<span class="op">,</span></span>
+<span id="cb27-12"><a href="#cb27-12" aria-hidden="true" tabindex="-1"></a>  <span class="dt">socketId</span><span class="op">:</span> string<span class="op">,</span></span>
+<span id="cb27-13"><a href="#cb27-13" aria-hidden="true" tabindex="-1"></a>}<span class="op">;</span></span></code></pre></div>
+<p>Context contains the data provided in former <code>onConnect</code>
+hooks.</p>
+<p><strong>Example</strong></p>
+<div class="sourceCode" id="cb28"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { <span class="bu">Server</span> } <span class="im">from</span> <span class="st">&quot;@hocuspocus/server&quot;</span><span class="op">;</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> server <span class="op">=</span> <span class="kw">new</span> <span class="bu">Server</span>({</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">async</span> <span class="fu">onDisconnect</span>(data) {</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Output some information</span></span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">console</span><span class="op">.</span><span class="fu">log</span>(<span class="vs">`&quot;</span><span class="sc">${</span>data<span class="op">.</span><span class="at">context</span><span class="op">.</span><span class="at">user</span><span class="op">.</span><span class="at">name</span><span class="sc">}</span><span class="vs">&quot; has disconnected.`</span>)<span class="op">;</span></span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a>})<span class="op">;</span></span>
+<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a>server<span class="op">.</span><span class="fu">listen</span>()<span class="op">;</span></span></code></pre></div>
+<h3 id="onlisten">onListen</h3>
+<p>The <code>onListen</code> hooks are called after the server is
+started and accepts connections. It should return a Promise.</p>
+<p><strong>Hook payload</strong></p>
+<p>The <code>data</code> passed to the <code>onListen</code> hook has
+the following attributes:</p>
+<div class="sourceCode" id="cb29"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> data <span class="op">=</span> {</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">port</span><span class="op">:</span> number<span class="op">,</span></span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>}<span class="op">;</span></span></code></pre></div>
+<p><strong>Example</strong></p>
+<div class="sourceCode" id="cb30"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { <span class="bu">Server</span> } <span class="im">from</span> <span class="st">&quot;@hocuspocus/server&quot;</span><span class="op">;</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> server <span class="op">=</span> <span class="kw">new</span> <span class="bu">Server</span>({</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">async</span> <span class="fu">onListen</span>(data) {</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Output some information</span></span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">console</span><span class="op">.</span><span class="fu">log</span>(<span class="vs">`Server is listening on port &quot;</span><span class="sc">${</span>data<span class="op">.</span><span class="at">port</span><span class="sc">}</span><span class="vs">&quot;!`</span>)<span class="op">;</span></span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a>})<span class="op">;</span></span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-10"><a href="#cb30-10" aria-hidden="true" tabindex="-1"></a>server<span class="op">.</span><span class="fu">listen</span>()<span class="op">;</span></span></code></pre></div>
+<h3 id="onloaddocument">onLoadDocument</h3>
+<p>The <code>onLoadDocument</code> hooks are called to fetch existing
+data from your storage. You are probably used to loading some JSON/HTML
+document in your application, but that’s not the Y.js-way. For Y.js to
+work properly, we’ll need to store the history of changes. Only then
+changes from multiple sources can be merged.</p>
+<p>You still can store a JSON/HTML document, but see it more as a “view”
+on your data, not as your data source.</p>
+<p><strong>Create a Y.js document from JSON/HTML (once)</strong></p>
+<p>You can create a Y.js document from your existing data, for example
+JSON. You should use this to migrate data only, not as a permanent way
+to store your data.</p>
+<p>To do this, you can use the Transformer package. For
+Tiptap-compatible JSON it would look like this:</p>
+<div class="sourceCode" id="cb31"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { TiptapTransformer } <span class="im">from</span> <span class="st">&quot;@hocuspocus/transformer&quot;</span><span class="op">;</span></span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> <span class="bu">Document</span> <span class="im">from</span> <span class="st">&quot;@tiptap/extension-document&quot;</span><span class="op">;</span></span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> Paragraph <span class="im">from</span> <span class="st">&quot;@tiptap/extension-paragraph&quot;</span><span class="op">;</span></span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> <span class="bu">Text</span> <span class="im">from</span> <span class="st">&quot;@tiptap/extension-text&quot;</span><span class="op">;</span></span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> ydoc <span class="op">=</span> TiptapTransformer<span class="op">.</span><span class="fu">toYdoc</span>(</span>
+<span id="cb31-7"><a href="#cb31-7" aria-hidden="true" tabindex="-1"></a>  <span class="co">// the actual JSON</span></span>
+<span id="cb31-8"><a href="#cb31-8" aria-hidden="true" tabindex="-1"></a>  json<span class="op">,</span></span>
+<span id="cb31-9"><a href="#cb31-9" aria-hidden="true" tabindex="-1"></a>  <span class="co">// the `field` you’re using in Tiptap. If you don’t know what that is, use &#39;default&#39;.</span></span>
+<span id="cb31-10"><a href="#cb31-10" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;default&quot;</span><span class="op">,</span></span>
+<span id="cb31-11"><a href="#cb31-11" aria-hidden="true" tabindex="-1"></a>  <span class="co">// The Tiptap extensions you’re using. Those are important to create a valid schema.</span></span>
+<span id="cb31-12"><a href="#cb31-12" aria-hidden="true" tabindex="-1"></a>  [<span class="bu">Document</span><span class="op">,</span> Paragraph<span class="op">,</span> <span class="bu">Text</span>]</span>
+<span id="cb31-13"><a href="#cb31-13" aria-hidden="true" tabindex="-1"></a>)<span class="op">;</span></span></code></pre></div>
+<p>If you want to import HTML, you have to convert it to
+Tiptap-compatible JSON first</p>
+<p>However, we expect you to return a Y.js document (or a raw
+<code>Uint8Array</code> Yjs update, since v4) from the
+<code>onLoadDocument</code> hook, no matter where it’s from.</p>
+<div class="sourceCode" id="cb32"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { <span class="bu">Server</span> } <span class="im">from</span> <span class="st">&#39;@hocuspocus/server&#39;</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> server <span class="op">=</span> <span class="kw">new</span> <span class="bu">Server</span>({</span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">async</span> <span class="fu">onLoadDocument</span>(data) {</span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">// fetch the Y.js document from somewhere</span></span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> ydoc <span class="op">=</span> …</span>
+<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-8"><a href="#cb32-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> ydoc</span>
+<span id="cb32-9"><a href="#cb32-9" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb32-10"><a href="#cb32-10" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb32-11"><a href="#cb32-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-12"><a href="#cb32-12" aria-hidden="true" tabindex="-1"></a>server<span class="op">.</span><span class="fu">listen</span>()</span></code></pre></div>
+<p>Since v4 you can also return a raw <code>Uint8Array</code> of Yjs
+updates directly, which is convenient for storage extensions:</p>
+<div class="sourceCode" id="cb33"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> server <span class="op">=</span> <span class="kw">new</span> <span class="bu">Server</span>({</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">async</span> <span class="fu">onLoadDocument</span>({ documentName }) {</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> update <span class="op">=</span> <span class="cf">await</span> <span class="fu">loadUpdateFromStorage</span>(documentName)</span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> update <span class="co">// Uint8Array</span></span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
+<p><strong>Fetch your Y.js documents (recommended)</strong></p>
+<p>There are multiple ways to store your Y.js documents (and their
+history) wherever you like. Basically, you should use the
+<code>onStoreDocument</code> hook, which is debounced and executed every
+few seconds for changed documents. It gives you the current Y.js
+document, and it’s up to you to store that somewhere. No worries, we
+provide some convenient ways for you.</p>
+<p>If you just want to get it working, have a look at the
+<code>SQLite</code> extension for local development, and the generic <a
+href="database.html"><code>Database</code></a> extension for a
+convenient way to fetch and store documents.</p>
+<p><strong>Hook payload</strong></p>
+<p>The <code>data</code> passed to the <code>onLoadDocument</code> hook
+has the following attributes:</p>
+<div class="sourceCode" id="cb34"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { Doc } <span class="im">from</span> <span class="st">&quot;yjs&quot;</span><span class="op">;</span></span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> data <span class="op">=</span> {</span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">context</span><span class="op">:</span> any<span class="op">,</span></span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">document</span><span class="op">:</span> Doc<span class="op">,</span></span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">documentName</span><span class="op">:</span> string<span class="op">,</span></span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">instance</span><span class="op">:</span> Hocuspocus<span class="op">,</span></span>
+<span id="cb34-8"><a href="#cb34-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">requestHeaders</span><span class="op">:</span> Headers<span class="op">,</span></span>
+<span id="cb34-9"><a href="#cb34-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">requestParameters</span><span class="op">:</span> URLSearchParams<span class="op">,</span></span>
+<span id="cb34-10"><a href="#cb34-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">socketId</span><span class="op">:</span> string<span class="op">,</span></span>
+<span id="cb34-11"><a href="#cb34-11" aria-hidden="true" tabindex="-1"></a>}<span class="op">;</span></span></code></pre></div>
+<p>Context contains the data provided in former <code>onConnect</code>
+hooks.</p>
+<h3 id="afterloaddocument">afterLoadDocument</h3>
+<p>The <code>afterLoadDocument</code> hooks are called after a document
+is successfully loaded. This is different to the
+<code>onLoadDocument</code> hooks which are part of the document
+creation process and could potentially fail if for instance the document
+cannot be found in the database.</p>
+<p>Because <code>afterLoadDocument</code> only runs after all
+<code>onLoadDocument</code> hooks are successful at this point you know
+the document is considered open on the server.</p>
+<p><strong>Hook payload</strong></p>
+<p>The <code>data</code> passed to the <code>afterLoadDocument</code>
+hook has the following attributes:</p>
+<div class="sourceCode" id="cb35"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { Doc } <span class="im">from</span> <span class="st">&quot;yjs&quot;</span><span class="op">;</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> data <span class="op">=</span> {</span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">context</span><span class="op">:</span> any<span class="op">,</span></span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">document</span><span class="op">:</span> Doc<span class="op">,</span></span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">documentName</span><span class="op">:</span> string<span class="op">,</span></span>
+<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">instance</span><span class="op">:</span> Hocuspocus<span class="op">,</span></span>
+<span id="cb35-8"><a href="#cb35-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">requestHeaders</span><span class="op">:</span> Headers<span class="op">,</span></span>
+<span id="cb35-9"><a href="#cb35-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">requestParameters</span><span class="op">:</span> URLSearchParams<span class="op">,</span></span>
+<span id="cb35-10"><a href="#cb35-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">socketId</span><span class="op">:</span> string<span class="op">,</span></span>
+<span id="cb35-11"><a href="#cb35-11" aria-hidden="true" tabindex="-1"></a>}<span class="op">;</span></span></code></pre></div>
+<h3 id="onrequest">onRequest</h3>
+<p>The <code>onRequest</code> hooks are called when the HTTP server
+inside Hocuspocus receives a new request. It should return a Promise. If
+you throw an empty exception or reject the returned Promise the
+following hooks in the chain will not run and thus enable you to respond
+to the request yourself. It's similar to the concept of request
+middlewares.</p>
+<p>This is useful if you want to create custom routes on the same port
+Hocuspocus runs on.</p>
+<p><strong>Hook payload</strong></p>
+<p>The <code>data</code> passed to the <code>onRequest</code> hook has
+the following attributes:</p>
+<div class="sourceCode" id="cb36"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { IncomingMessage<span class="op">,</span> ServerResponse } <span class="im">from</span> <span class="st">&quot;http&quot;</span><span class="op">;</span></span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> data <span class="op">=</span> {</span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">request</span><span class="op">:</span> IncomingMessage<span class="op">,</span></span>
+<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">response</span><span class="op">:</span> ServerResponse<span class="op">,</span></span>
+<span id="cb36-6"><a href="#cb36-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">instance</span><span class="op">:</span> Hocuspocus<span class="op">,</span></span>
+<span id="cb36-7"><a href="#cb36-7" aria-hidden="true" tabindex="-1"></a>}<span class="op">;</span></span></code></pre></div>
+<p><strong>Example</strong></p>
+<div class="sourceCode" id="cb37"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { <span class="bu">Server</span> } <span class="im">from</span> <span class="st">&quot;@hocuspocus/server&quot;</span><span class="op">;</span></span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> server <span class="op">=</span> <span class="kw">new</span> <span class="bu">Server</span>({</span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">onRequest</span>(data) {</span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="kw">new</span> <span class="bu">Promise</span>((resolve<span class="op">,</span> reject) <span class="kw">=&gt;</span> {</span>
+<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a>      <span class="kw">const</span> { request<span class="op">,</span> response } <span class="op">=</span> data<span class="op">;</span></span>
+<span id="cb37-7"><a href="#cb37-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-8"><a href="#cb37-8" aria-hidden="true" tabindex="-1"></a>      <span class="co">// Check if the request hits your custom route</span></span>
+<span id="cb37-9"><a href="#cb37-9" aria-hidden="true" tabindex="-1"></a>      <span class="cf">if</span> (request<span class="op">.</span><span class="at">url</span><span class="op">?.</span><span class="fu">split</span>(<span class="st">&quot;/&quot;</span>)[<span class="dv">1</span>] <span class="op">===</span> <span class="st">&quot;custom-route&quot;</span>) {</span>
+<span id="cb37-10"><a href="#cb37-10" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Respond with your custom content</span></span>
+<span id="cb37-11"><a href="#cb37-11" aria-hidden="true" tabindex="-1"></a>        response<span class="op">.</span><span class="fu">writeHead</span>(<span class="dv">200</span><span class="op">,</span> { <span class="st">&quot;Content-Type&quot;</span><span class="op">:</span> <span class="st">&quot;text/plain&quot;</span> })<span class="op">;</span></span>
+<span id="cb37-12"><a href="#cb37-12" aria-hidden="true" tabindex="-1"></a>        response<span class="op">.</span><span class="fu">end</span>(<span class="st">&quot;This is my custom response, yay!&quot;</span>)<span class="op">;</span></span>
+<span id="cb37-13"><a href="#cb37-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-14"><a href="#cb37-14" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Rejecting the promise will stop the chain and no further</span></span>
+<span id="cb37-15"><a href="#cb37-15" aria-hidden="true" tabindex="-1"></a>        <span class="co">// onRequest hooks are run</span></span>
+<span id="cb37-16"><a href="#cb37-16" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="fu">reject</span>()<span class="op">;</span></span>
+<span id="cb37-17"><a href="#cb37-17" aria-hidden="true" tabindex="-1"></a>      }</span>
+<span id="cb37-18"><a href="#cb37-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-19"><a href="#cb37-19" aria-hidden="true" tabindex="-1"></a>      <span class="fu">resolve</span>()<span class="op">;</span></span>
+<span id="cb37-20"><a href="#cb37-20" aria-hidden="true" tabindex="-1"></a>    })<span class="op">;</span></span>
+<span id="cb37-21"><a href="#cb37-21" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb37-22"><a href="#cb37-22" aria-hidden="true" tabindex="-1"></a>})<span class="op">;</span></span>
+<span id="cb37-23"><a href="#cb37-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-24"><a href="#cb37-24" aria-hidden="true" tabindex="-1"></a>server<span class="op">.</span><span class="fu">listen</span>()<span class="op">;</span></span></code></pre></div>
+<h3 id="onstoredocument">onStoreDocument</h3>
+<p>The <code>onStoreDocument</code> hooks are called after the document
+has been changed (after the onChange hook) and can be used to store the
+changed document to a persistent storage. Calls to
+<code>onStoreDocument</code> are debounced by default (see
+<code>debounce</code> and <code>maxDebounce</code> configuration
+options).</p>
+<p>The easiest way to implement this functionality is by extending the
+extension <code>extension-database</code> and implementing fetch() and
+store() methods, as we did that in <code>extension-sqlite</code>. You
+can implement the <code>onStoreDocument</code> yourself with the hook
+directly, just make sure to apply / encode the states of the yDoc as we
+did in <code>extension-database</code>.</p>
+<p>Since v4, <code>onStoreDocument</code> is triggered on any document
+change — not just WebSocket-originated ones. The payload has been
+restructured because the hook can now be triggered by sources that are
+not tied to a specific connection (e.g. direct connections, Redis
+replication). If the hook throws, the document stays in memory and is
+retried to avoid data loss, and <code>Server.destroy()</code> flushes
+any pending debounced stores on shutdown.</p>
+<p>If you want to opt out of store hooks for a specific local mutation,
+set <code>skipStoreHooks</code> on the
+<code>LocalTransactionOrigin</code> when opening a direct connection.
+Extensions can also throw <code>SkipFurtherHooksError</code> (from
+<code>@hocuspocus/common</code>) to signal that persistence is handled
+and remaining hooks should be skipped.</p>
+<p><strong>Hook payload</strong></p>
+<p>The <code>data</code> passed to the <code>onStoreDocument</code> hook
+has the following attributes:</p>
+<div class="sourceCode" id="cb38"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { Doc } <span class="im">from</span> <span class="st">&quot;yjs&quot;</span><span class="op">;</span></span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> type { TransactionOrigin } <span class="im">from</span> <span class="st">&quot;@hocuspocus/server&quot;</span><span class="op">;</span></span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> data <span class="op">=</span> {</span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">clientsCount</span><span class="op">:</span> number<span class="op">,</span></span>
+<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">document</span><span class="op">:</span> Doc<span class="op">,</span></span>
+<span id="cb38-7"><a href="#cb38-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">documentName</span><span class="op">:</span> string<span class="op">,</span></span>
+<span id="cb38-8"><a href="#cb38-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">instance</span><span class="op">:</span> Hocuspocus<span class="op">,</span></span>
+<span id="cb38-9"><a href="#cb38-9" aria-hidden="true" tabindex="-1"></a>  <span class="co">// Context of the last connection that triggered the hook (was `context` in v3)</span></span>
+<span id="cb38-10"><a href="#cb38-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">lastContext</span><span class="op">:</span> any<span class="op">,</span></span>
+<span id="cb38-11"><a href="#cb38-11" aria-hidden="true" tabindex="-1"></a>  <span class="co">// Structured origin of the last transaction (was `transactionOrigin` in v3)</span></span>
+<span id="cb38-12"><a href="#cb38-12" aria-hidden="true" tabindex="-1"></a>  <span class="dt">lastTransactionOrigin</span><span class="op">:</span> TransactionOrigin<span class="op">,</span></span>
+<span id="cb38-13"><a href="#cb38-13" aria-hidden="true" tabindex="-1"></a>}<span class="op">;</span></span></code></pre></div>
+<p>In v3 this payload also contained <code>context</code>,
+<code>requestHeaders</code>, <code>requestParameters</code>,
+<code>socketId</code>, and <code>transactionOrigin</code>. In v4 those
+were removed or renamed — access connection-specific data through
+<code>lastContext</code> if needed.</p>
+<h3 id="onupgrade">onUpgrade</h3>
+<p>The <code>onUpgrade</code> hooks are called when the HTTP server
+inside Hocuspocus receives a new upgrade request. It should return a
+Promise. If you throw an empty exception or reject the returned Promise
+the following hooks in the chain will not run and thus enable you to
+respond and upgrade the request yourself. It's similar to the concept of
+request middlewares.</p>
+<p>This is useful if you want to create custom websocket routes on the
+same port Hocuspocus runs on.</p>
+<p><strong>Hook payload</strong></p>
+<p>The <code>data</code> passed to the <code>onUpgrade</code> hook has
+the following attributes:</p>
+<div class="sourceCode" id="cb39"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { IncomingMessage } <span class="im">from</span> <span class="st">&quot;http&quot;</span><span class="op">;</span></span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { <span class="bu">Socket</span> } <span class="im">from</span> <span class="st">&quot;net&quot;</span><span class="op">;</span></span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> data <span class="op">=</span> {</span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">head</span><span class="op">:</span> any<span class="op">,</span></span>
+<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">request</span><span class="op">:</span> IncomingMessage<span class="op">,</span></span>
+<span id="cb39-7"><a href="#cb39-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">socket</span><span class="op">:</span> <span class="bu">Socket</span><span class="op">,</span></span>
+<span id="cb39-8"><a href="#cb39-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">instance</span><span class="op">:</span> Hocuspocus<span class="op">,</span></span>
+<span id="cb39-9"><a href="#cb39-9" aria-hidden="true" tabindex="-1"></a>}<span class="op">;</span></span></code></pre></div>
+<p><strong>Example</strong></p>
+<div class="sourceCode" id="cb40"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { <span class="bu">Server</span> } <span class="im">from</span> <span class="st">&quot;@hocuspocus/server&quot;</span><span class="op">;</span></span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> <span class="bu">WebSocket</span><span class="op">,</span> { WebSocketServer } <span class="im">from</span> <span class="st">&quot;ws&quot;</span><span class="op">;</span></span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> server <span class="op">=</span> <span class="kw">new</span> <span class="bu">Server</span>({</span>
+<span id="cb40-5"><a href="#cb40-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">onUpgrade</span>(data) {</span>
+<span id="cb40-6"><a href="#cb40-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="kw">new</span> <span class="bu">Promise</span>((resolve<span class="op">,</span> reject) <span class="kw">=&gt;</span> {</span>
+<span id="cb40-7"><a href="#cb40-7" aria-hidden="true" tabindex="-1"></a>      <span class="kw">const</span> { request<span class="op">,</span> socket<span class="op">,</span> head } <span class="op">=</span> data<span class="op">;</span></span>
+<span id="cb40-8"><a href="#cb40-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-9"><a href="#cb40-9" aria-hidden="true" tabindex="-1"></a>      <span class="co">// Check if the request hits your custom route</span></span>
+<span id="cb40-10"><a href="#cb40-10" aria-hidden="true" tabindex="-1"></a>      <span class="cf">if</span> (request<span class="op">.</span><span class="at">url</span><span class="op">?.</span><span class="fu">split</span>(<span class="st">&quot;/&quot;</span>)[<span class="dv">1</span>] <span class="op">===</span> <span class="st">&quot;custom-route&quot;</span>) {</span>
+<span id="cb40-11"><a href="#cb40-11" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Create your own websocket server to upgrade the request, make</span></span>
+<span id="cb40-12"><a href="#cb40-12" aria-hidden="true" tabindex="-1"></a>        <span class="co">// sure noServer is set to true, because we&#39;re handling the upgrade</span></span>
+<span id="cb40-13"><a href="#cb40-13" aria-hidden="true" tabindex="-1"></a>        <span class="co">// ourselves</span></span>
+<span id="cb40-14"><a href="#cb40-14" aria-hidden="true" tabindex="-1"></a>        <span class="kw">const</span> websocketServer <span class="op">=</span> <span class="kw">new</span> <span class="fu">WebSocketServer</span>({ <span class="dt">noServer</span><span class="op">:</span> <span class="kw">true</span> })<span class="op">;</span></span>
+<span id="cb40-15"><a href="#cb40-15" aria-hidden="true" tabindex="-1"></a>        websocketServer<span class="op">.</span><span class="fu">on</span>(<span class="st">&quot;connection&quot;</span><span class="op">,</span> (<span class="dt">connection</span><span class="op">:</span> <span class="bu">WebSocket</span><span class="op">,</span> <span class="dt">request</span><span class="op">:</span> IncomingMessage) <span class="kw">=&gt;</span> {</span>
+<span id="cb40-16"><a href="#cb40-16" aria-hidden="true" tabindex="-1"></a>          <span class="co">// Put your application logic here to respond to new connections</span></span>
+<span id="cb40-17"><a href="#cb40-17" aria-hidden="true" tabindex="-1"></a>          <span class="co">// and subscribe to incoming messages</span></span>
+<span id="cb40-18"><a href="#cb40-18" aria-hidden="true" tabindex="-1"></a>          <span class="bu">console</span><span class="op">.</span><span class="fu">log</span>(<span class="st">&quot;A new connection to our websocket server!&quot;</span>)<span class="op">;</span></span>
+<span id="cb40-19"><a href="#cb40-19" aria-hidden="true" tabindex="-1"></a>        })<span class="op">;</span></span>
+<span id="cb40-20"><a href="#cb40-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-21"><a href="#cb40-21" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Handle the upgrade request within your own websocket server</span></span>
+<span id="cb40-22"><a href="#cb40-22" aria-hidden="true" tabindex="-1"></a>        websocketServer<span class="op">.</span><span class="fu">handleUpgrade</span>(request<span class="op">,</span> socket<span class="op">,</span> head<span class="op">,</span> (ws) <span class="kw">=&gt;</span> {</span>
+<span id="cb40-23"><a href="#cb40-23" aria-hidden="true" tabindex="-1"></a>          websocketServer<span class="op">.</span><span class="fu">emit</span>(<span class="st">&quot;connection&quot;</span><span class="op">,</span> ws<span class="op">,</span> request)<span class="op">;</span></span>
+<span id="cb40-24"><a href="#cb40-24" aria-hidden="true" tabindex="-1"></a>        })<span class="op">;</span></span>
+<span id="cb40-25"><a href="#cb40-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-26"><a href="#cb40-26" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Rejecting the promise will stop the chain and no further</span></span>
+<span id="cb40-27"><a href="#cb40-27" aria-hidden="true" tabindex="-1"></a>        <span class="co">// onUpgrade hooks are run</span></span>
+<span id="cb40-28"><a href="#cb40-28" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="fu">reject</span>()<span class="op">;</span></span>
+<span id="cb40-29"><a href="#cb40-29" aria-hidden="true" tabindex="-1"></a>      }</span>
+<span id="cb40-30"><a href="#cb40-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-31"><a href="#cb40-31" aria-hidden="true" tabindex="-1"></a>      <span class="fu">resolve</span>()<span class="op">;</span></span>
+<span id="cb40-32"><a href="#cb40-32" aria-hidden="true" tabindex="-1"></a>    })<span class="op">;</span></span>
+<span id="cb40-33"><a href="#cb40-33" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb40-34"><a href="#cb40-34" aria-hidden="true" tabindex="-1"></a>})<span class="op">;</span></span>
+<span id="cb40-35"><a href="#cb40-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-36"><a href="#cb40-36" aria-hidden="true" tabindex="-1"></a>server<span class="op">.</span><span class="fu">listen</span>()<span class="op">;</span></span></code></pre></div>
+<h3 id="onstateless">onStateless</h3>
+<p>The <code>onStateless</code> hooks are called after the server has
+received a stateless message. It should return a Promise.</p>
+<p><strong>Hook payload</strong></p>
+<p>The <code>data</code> passed to the <code>onListen</code> hook has
+the following attributes:</p>
+<div class="sourceCode" id="cb41"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> data <span class="op">=</span> {</span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">connection</span><span class="op">:</span> Connection<span class="op">,</span></span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">documentName</span><span class="op">:</span> string<span class="op">,</span></span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">document</span><span class="op">:</span> <span class="bu">Document</span><span class="op">,</span></span>
+<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">payload</span><span class="op">:</span> string<span class="op">,</span></span>
+<span id="cb41-6"><a href="#cb41-6" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p><strong>Example</strong></p>
+<div class="sourceCode" id="cb42"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { <span class="bu">Server</span> } <span class="im">from</span> <span class="st">&#39;@hocuspocus/server&#39;</span></span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> server <span class="op">=</span> <span class="kw">new</span> <span class="bu">Server</span>({</span>
+<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">async</span> <span class="fu">onStateless</span>({ payload<span class="op">,</span> <span class="bu">document</span><span class="op">,</span> connection }) {</span>
+<span id="cb42-5"><a href="#cb42-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Output some information</span></span>
+<span id="cb42-6"><a href="#cb42-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">console</span><span class="op">.</span><span class="fu">log</span>(<span class="vs">`Server has received a stateless message &quot;</span><span class="sc">${</span>payload<span class="sc">}</span><span class="vs">&quot;!`</span>)</span>
+<span id="cb42-7"><a href="#cb42-7" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Broadcast a stateless message to all connections based on document</span></span>
+<span id="cb42-8"><a href="#cb42-8" aria-hidden="true" tabindex="-1"></a>    <span class="bu">document</span><span class="op">.</span><span class="fu">broadcastStateless</span>(<span class="st">&#39;This is a broadcast message.&#39;</span>)</span>
+<span id="cb42-9"><a href="#cb42-9" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Send a stateless message to a specific connection</span></span>
+<span id="cb42-10"><a href="#cb42-10" aria-hidden="true" tabindex="-1"></a>    connection<span class="op">.</span><span class="fu">sendStateless</span>(<span class="st">&#39;This is a specific message.&#39;</span>)</span>
+<span id="cb42-11"><a href="#cb42-11" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb42-12"><a href="#cb42-12" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb42-13"><a href="#cb42-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb42-14"><a href="#cb42-14" aria-hidden="true" tabindex="-1"></a>server<span class="op">.</span><span class="fu">listen</span>()</span></code></pre></div>
+<h3 id="beforesync">beforeSync</h3>
+<p>The <code>beforeSync</code> hooks are called before a sync message is
+handled. This is useful if you want to inspect the sync message that
+will be applied to the document. Note that this hook is NOT async.</p>
+<p><strong>Hook payload</strong></p>
+<div class="sourceCode" id="cb43"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> data <span class="op">=</span> {</span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">documentName</span><span class="op">:</span> string<span class="op">,</span></span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">document</span><span class="op">:</span> <span class="bu">Document</span><span class="op">,</span></span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a>  <span class="co">// The y-protocols/sync message type</span></span>
+<span id="cb43-5"><a href="#cb43-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">type</span><span class="op">:</span> number<span class="op">,</span></span>
+<span id="cb43-6"><a href="#cb43-6" aria-hidden="true" tabindex="-1"></a>  <span class="co">// The payload of the y-protocols/sync message</span></span>
+<span id="cb43-7"><a href="#cb43-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">payload</span><span class="op">:</span> <span class="bu">Uint8Array</span><span class="op">,</span></span>
+<span id="cb43-8"><a href="#cb43-8" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p><strong>Example</strong></p>
+<div class="sourceCode" id="cb44"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { <span class="bu">Server</span> } <span class="im">from</span> <span class="st">&#39;@hocuspocus/server&#39;</span></span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> server <span class="op">=</span> <span class="kw">new</span> <span class="bu">Server</span>({</span>
+<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">beforeSync</span>({ payload<span class="op">,</span> <span class="bu">document</span><span class="op">,</span> documentName<span class="op">,</span> type }) {</span>
+<span id="cb44-5"><a href="#cb44-5" aria-hidden="true" tabindex="-1"></a>    <span class="bu">console</span><span class="op">.</span><span class="fu">log</span>(<span class="vs">`Server will handle a sync message: &quot;</span><span class="sc">${</span>payload<span class="sc">}</span><span class="vs">&quot;!`</span>)</span>
+<span id="cb44-6"><a href="#cb44-6" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb44-7"><a href="#cb44-7" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb44-8"><a href="#cb44-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb44-9"><a href="#cb44-9" aria-hidden="true" tabindex="-1"></a>server<span class="op">.</span><span class="fu">listen</span>()</span></code></pre></div>
+<h3 id="beforebroadcaststateless">beforeBroadcastStateless</h3>
+<p>The <code>beforeBroadcastStateless</code> hooks are called before the
+server broadcast a stateless message.</p>
+<p><strong>Hook payload</strong></p>
+<p>The <code>data</code> passed to the
+<code>beforeBroadcastStateless</code> hook has the following
+attributes:</p>
+<div class="sourceCode" id="cb45"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { Doc } <span class="im">from</span> <span class="st">&#39;yjs&#39;</span></span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> data <span class="op">=</span> {</span>
+<span id="cb45-4"><a href="#cb45-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">documentName</span><span class="op">:</span> string<span class="op">,</span></span>
+<span id="cb45-5"><a href="#cb45-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">document</span><span class="op">:</span> Doc<span class="op">,</span></span>
+<span id="cb45-6"><a href="#cb45-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">payload</span><span class="op">:</span> string<span class="op">,</span></span>
+<span id="cb45-7"><a href="#cb45-7" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p><strong>Example</strong></p>
+<div class="sourceCode" id="cb46"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { <span class="bu">Server</span> } <span class="im">from</span> <span class="st">&#39;@hocuspocus/server&#39;</span></span>
+<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb46-3"><a href="#cb46-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> server <span class="op">=</span> <span class="kw">new</span> <span class="bu">Server</span>({</span>
+<span id="cb46-4"><a href="#cb46-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">beforeBroadcastStateless</span>({ payload }) {</span>
+<span id="cb46-5"><a href="#cb46-5" aria-hidden="true" tabindex="-1"></a>    <span class="bu">console</span><span class="op">.</span><span class="fu">log</span>(<span class="vs">`Server will broadcast a stateless message: &quot;</span><span class="sc">${</span>payload<span class="sc">}</span><span class="vs">&quot;!`</span>)</span>
+<span id="cb46-6"><a href="#cb46-6" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb46-7"><a href="#cb46-7" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb46-8"><a href="#cb46-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb46-9"><a href="#cb46-9" aria-hidden="true" tabindex="-1"></a>server<span class="op">.</span><span class="fu">listen</span>()</span></code></pre></div>
+<h3 id="afterunloaddocument">afterUnloadDocument</h3>
+<p>The <code>afterUnloadDocument</code> hooks are called after a
+document was closed on the server. You can no longer access the document
+at this point as it has been destroyed, but you may notify anything that
+was subscribed to the document.</p>
+<p><strong>Hook payload</strong></p>
+<p>The <code>data</code> passed to the <code>onDestroy</code> hook has
+the following attributes:</p>
+<div class="sourceCode" id="cb47"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> data <span class="op">=</span> {</span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">instance</span><span class="op">:</span> Hocuspocus<span class="op">,</span></span>
+<span id="cb47-3"><a href="#cb47-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">documentName</span><span class="op">:</span> string<span class="op">,</span></span>
+<span id="cb47-4"><a href="#cb47-4" aria-hidden="true" tabindex="-1"></a>}<span class="op">;</span></span></code></pre></div>
+<p><strong>Example</strong></p>
+<div class="sourceCode" id="cb48"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { <span class="bu">Server</span> } <span class="im">from</span> <span class="st">&quot;@hocuspocus/server&quot;</span><span class="op">;</span></span>
+<span id="cb48-2"><a href="#cb48-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb48-3"><a href="#cb48-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> server <span class="op">=</span> <span class="kw">new</span> <span class="bu">Server</span>({</span>
+<span id="cb48-4"><a href="#cb48-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">async</span> <span class="fu">afterUnloadDocument</span>(data) {</span>
+<span id="cb48-5"><a href="#cb48-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Output some information</span></span>
+<span id="cb48-6"><a href="#cb48-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">console</span><span class="op">.</span><span class="fu">log</span>(<span class="vs">`Document </span><span class="sc">${</span>data<span class="op">.</span><span class="at">documentName</span><span class="sc">}</span><span class="vs"> was closed`</span>)<span class="op">;</span></span>
+<span id="cb48-7"><a href="#cb48-7" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb48-8"><a href="#cb48-8" aria-hidden="true" tabindex="-1"></a>})<span class="op">;</span></span>
+<span id="cb48-9"><a href="#cb48-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb48-10"><a href="#cb48-10" aria-hidden="true" tabindex="-1"></a>server<span class="op">.</span><span class="fu">listen</span>()<span class="op">;</span></span></code></pre></div>
+</body>
+</html>

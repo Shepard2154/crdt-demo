@@ -1,0 +1,17 @@
+node_modules/
+.npm-cache/
+data/
+*.zip
+*.tar.gz
+signoz.env
+users.json
+postgres.env
+config/users.json
+
+.offline-builds-previous/
+*.tar
+
+npm-tarballs/
+
+nexus-uploader/
+.DS_Store

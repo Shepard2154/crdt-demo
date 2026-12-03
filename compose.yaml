@@ -1,0 +1,30 @@
+services:
+  server:
+    build: .
+    stop_grace_period: 30s
+    restart: unless-stopped
+    ports:
+      - "${SERVER_PORT:-1234}:1234"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file: postgres.env
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_URL: postgresql://crdt_user:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in postgres.env}@postgres:5432/crdt_demo
+  postgres:
+    image: postgres:16.16-alpine3.24
+    environment:
+      POSTGRES_DB: crdt_demo
+      POSTGRES_USER: crdt_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in postgres.env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U crdt_user -d crdt_demo"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:
