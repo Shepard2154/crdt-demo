@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "@hocuspocus/extension-logger": "4.8.0",
     "@hocuspocus/provider": "4.8.0",
     "@hocuspocus/server": "4.8.0",
     "@opentelemetry/exporter-logs-otlp-proto": "0.301.2",

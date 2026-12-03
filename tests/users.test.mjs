@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { createIdentityLookup } from '../src/users.mjs';
 import { accessTokenSecret, signAccessToken } from './auth-fixture.mjs';
 
-const identity = createIdentityLookup({ accessTokenSecret, restorerUsernames: ['reviewer'] });
-test('verified username becomes audit identity; server list controls privileges', () => {
+const identity = createIdentityLookup({ accessTokenSecret });
+test('verified username becomes audit identity; JWT cannot grant document privileges', () => {
   assert.deepEqual(identity(signAccessToken({ username: 'writer', role: 'restorer' })), {
     id: 'writer', name: 'writer', role: 'editor',
   });
-  assert.equal(identity(signAccessToken({ username: 'reviewer' })).role, 'restorer');
+  assert.equal(identity(signAccessToken({ username: 'reviewer', role: 'restorer' })).role, 'editor');
 });
 test('unsigned, modified, wrongly signed and unsupported accessTokens are rejected', () => {
   const valid = signAccessToken({ username: 'writer' });

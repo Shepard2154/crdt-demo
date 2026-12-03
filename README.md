@@ -8,7 +8,7 @@
 npm ci --cache ./.npm-cache --no-audit --no-fund
 npm run build
 cp postgres.env.example postgres.env
-# Заполнить POSTGRES_PASSWORD, ACCESS_TOKEN_SECRET и RESTORER_USERNAMES.
+# Заполнить POSTGRES_PASSWORD и ACCESS_TOKEN_SECRET.
 # Заменить TODO с адресом исходных документов в src/config.mjs.
 docker compose --env-file postgres.env up -d --build
 ```
@@ -19,7 +19,32 @@ Compose поднимает сервер и PostgreSQL. Рабочие докум
 
 Фронтенд получает `accessToken` у HTTP-сервиса авторизации и передаёт серверу. Сервер проверяет подпись JWT HS256 общим ключом `ACCESS_TOKEN_SECRET`, затем извлекает `username`. Значение ключа должно совпадать с ключом сервиса авторизации и содержать не менее 32 байт UTF-8. Если в токене есть `exp` или `nbf`, сервер проверяет срок действия. Неподписанные, изменённые и просроченные токены отклоняются. Общие токены редактора/проверяющего и JSON-файл пользователей больше не используются.
 
-Роль `restorer` получают пользователи из `RESTORER_USERNAMES` (имена через запятую, регистр учитывается); остальные аутентифицированные пользователи получают `editor`. В `src/users.mjs` оставлен второй вариант: чтение `role` из проверенного JWT. Он закомментирован с `TODO`; для переключения замените активную строку определения роли. Допустимы только `editor` и `restorer`.
+Права назначаются динамически для пары «документ + username». JWT подтверждает только личность; поле `role` из токена не даёт прав проверяющего. По умолчанию сервер читает назначения из PostgreSQL (`crdt_document_restorers`) при каждом HTTP-запросе и сообщении синхронизации WebSocket. Назначенные пользователи получают `restorer`, остальные — `editor`. Имена и ID документов сравниваются с учётом регистра. Глобальный `RESTORER_USERNAMES` больше не используется; существующие назначения нужно перенести в БД.
+
+Из доверенной серверной логики можно атомарно заменить список проверяющих документа:
+
+```js
+const postgres = await connectPostgres({ connectionString, accessTokenSecret });
+await postgres.setDocumentRestorers('doc-1', ['ivan', 'anna']);
+await postgres.setDocumentRestorers('doc-2', ['petr']);
+await postgres.setDocumentRestorers('doc-1', []); // отозвать всех проверяющих
+const server = createServer({ postgres });
+```
+
+Метод доступен и после запуска сервера. Публичного HTTP API для назначения ролей нет: вызывать его должен ваш backend после собственной проверки прав администратора. Таблица создаётся автоматически при старте. Можно записывать назначения непосредственно из backend: `INSERT INTO crdt_document_restorers(document_name, username) VALUES ($1, $2) ON CONFLICT DO NOTHING`, отзыв — `DELETE` по той же паре. Назначения допускаются до первой синхронизации документа и сохраняются после очистки временной CRDT-истории; удаление бизнес-документа должно очищать назначения отдельно.
+
+Если роли уже хранятся в другом месте, передайте свой асинхронный обработчик. Он заменяет стандартную проверку PostgreSQL:
+
+```js
+const server = createServer({
+  postgres,
+  async resolveRole({ documentId, username }) {
+    return projectPermissions.getDocumentRole(documentId, username);
+  },
+});
+```
+
+Обработчик возвращает `editor`, `restorer` или `null` для полного запрета доступа к документу. Сервер не кэширует результат; исключение или неизвестная роль блокирует операцию. Изменения действуют со следующей проверки без нового токена или переподключения. Уже начатый запрос выполняется с правами на момент проверки. Открытый демоклиент получает роль через `GET /api/session?doc=<id>` при подключении; для обновления кнопок после переназначения переподключите его. Права HTTP API проверяются независимо от состояния кнопок. Без PostgreSQL и собственного обработчика все пользователи — `editor`.
 
 HTTP API принимает `Authorization: Bearer <accessToken>`. В Hocuspocus значение передаётся в поле `token`, предусмотренном его протоколом. Демоклиент принимает готовый accessToken в форме и хранит его только в памяти вкладки. Сервер сам не обращается к LDAP или сервису авторизации. Проверка подписи соответствует [JWT](https://www.rfc-editor.org/rfc/rfc7519) и [HS256](https://www.rfc-editor.org/rfc/rfc7518#section-3.2).
 
@@ -27,7 +52,6 @@ HTTP API принимает `Authorization: Bearer <accessToken>`. В Hocuspocus
 | --- | --- | --- |
 | `SERVER_PORT` | `1234` | Внешний HTTP/WebSocket порт Compose |
 | `ACCESS_TOKEN_SECRET` | обязательно | Общий ключ подписи HS256 |
-| `RESTORER_USERNAMES` | пусто | Список проверяющих через запятую |
 | `VERSION_DEBOUNCE_MS` | `30000` | Окно объединения правок в одну версию, миллисекунды |
 | `DOCUMENT_RETENTION_DAYS` | `5` | Срок жизни документа с первого создания, дни |
 | `INITIAL_DOCUMENT_TIMEOUT_MS` | `15000` | Таймаут предзаполнения |
@@ -95,6 +119,8 @@ const provider = new HocuspocusProvider({
 ## Логи и поиск версии в БД
 
 `docker compose --env-file postgres.env logs -f server` выводит JSON. У событий сохранения и проверки есть `actor_id`, `actor_name`, `document_id`, `version_id`; сохранение и проверка также содержат `revision`. `version_id` — первичный ключ PostgreSQL `crdt_document_versions.id` и архивной таблицы `crdt_verified_documents.version_id`. Для окна с правками нескольких участников автор версии — последний изменявший участник. AccessToken, ключ подписи, пароли и содержимое документа не логируются. До первой версии (и для промежуточных изменений окна) ID новой версии ещё отсутствует; событие `document.version_saved` содержит окончательный ID.
+
+При `LOG_LEVEL=DEBUG` расширение `@hocuspocus/extension-logger` добавляет события подключений, WebSocket upgrade и изменений документа как `hocuspocus.log` в общий JSON/OTLP-поток. Подробнее — [логирование](docs/logging.md).
 
 ```sql
 SELECT id, document_name, revision, actor_id, actor_name, status, created_at

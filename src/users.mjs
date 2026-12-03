@@ -1,6 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
-const roles = new Set(['editor', 'restorer']);
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 function decode(part) {
   if (!/^[A-Za-z0-9_-]+$/.test(part)) throw new Error('Invalid JWT encoding');
@@ -9,14 +8,10 @@ function decode(part) {
   return bytes;
 }
 
-export function createIdentityLookup({ accessTokenSecret, restorerUsernames = [] }) {
+export function createIdentityLookup({ accessTokenSecret }) {
   if (typeof accessTokenSecret !== 'string' || Buffer.byteLength(accessTokenSecret) < 32) {
     throw new Error('Configure ACCESS_TOKEN_SECRET: HS256 requires at least 32 bytes');
   }
-  if (!Array.isArray(restorerUsernames) || restorerUsernames.some(name => typeof name !== 'string' || !name.trim())) {
-    throw new Error('Invalid restorer usernames');
-  }
-  const restorers = new Set(restorerUsernames);
   return accessToken => {
     try {
       if (typeof accessToken !== 'string' || accessToken.length > 16384) return null;
@@ -38,11 +33,7 @@ export function createIdentityLookup({ accessTokenSecret, restorerUsernames = []
       const { username } = claims;
       if (typeof username !== 'string' || !username.trim() || username !== username.trim() ||
           username.length > 128 || /[\u0000-\u001f\u007f]/.test(username)) return null;
-      let role = restorers.has(username) ? 'restorer' : 'editor';
-      // TODO: если сервис авторизации выдаёт роль в JWT, заменить строку выше на:
-      // let role = claims.role;
-      if (!roles.has(role)) return null;
-      return { id: username, name: username, role };
+      return { id: username, name: username, role: 'editor' };
     } catch {
       return null;
     }

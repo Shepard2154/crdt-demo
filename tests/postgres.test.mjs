@@ -17,7 +17,6 @@ test('PostgreSQL history, role checks, live rollback and reload', { timeout: 30_
     connectionString: process.env.TEST_DATABASE_URL,
     versionDebounceMs: 0,
     accessTokenSecret,
-    restorerUsernames: ['operator-17'],
     logger,
     editorAccessToken: signAccessToken({ username: 'writer-42' }),
     restorerAccessToken: signAccessToken({ username: 'operator-17' }),
@@ -28,6 +27,7 @@ test('PostgreSQL history, role checks, live rollback and reload', { timeout: 30_
 
   async function start() {
     const postgres = await connectPostgres(settings);
+    await postgres.setDocumentRestorers(id, ['operator-17']);
     server = createServer({ port: 0, postgres, logger });
     await server.listen();
   }
@@ -143,4 +143,39 @@ test('PostgreSQL history, role checks, live rollback and reload', { timeout: 30_
     for (const close of clients) close();
     await server?.destroy();
   }
+});
+
+test('document assignments persist, update atomically and revoke privileges at the next HTTP request', async t => {
+  const id = 'roles-' + randomUUID();
+  const other = 'other-' + randomUUID();
+  const logger = createLogger({ write() {} });
+  const postgres = await connectPostgres({ connectionString: process.env.TEST_DATABASE_URL, accessTokenSecret, logger });
+  let server = createServer({ port: 0, postgres, logger });
+  t.after(() => server.destroy());
+  await server.listen();
+  const token = signAccessToken({ username: 'reviewer', role: 'restorer' });
+  const headers = { Authorization: 'Bearer ' + token };
+  const api = (path, doc = id, method = 'GET') => fetch(
+    'http://127.0.0.1:' + server.httpServer.address().port + '/api/' + path + '?' +
+      new URLSearchParams({ doc, version: '1', head: '1' }), { headers, method });
+  assert.equal((await api('history')).status, 403);
+  await postgres.setDocumentRestorers(id, ['reviewer', 'reviewer', 'another']);
+  assert.equal((await api('history')).status, 200);
+  assert.equal((await api('history', other)).status, 403);
+  assert.equal((await (await api('session')).json()).role, 'restorer');
+  await assert.rejects(postgres.setDocumentRestorers(id, ['reviewer', 'bad\nname']), /Invalid/);
+  assert.equal((await api('history')).status, 200, 'invalid update must leave assignments unchanged');
+  await postgres.setDocumentRestorers(id, ['another']);
+  for (const [path, method] of [['history', 'GET'], ['version', 'GET'], ['restore', 'POST'], ['deliver', 'POST']]) {
+    assert.equal((await api(path, id, method)).status, 403);
+  }
+  await postgres.setDocumentRestorers(id, ['reviewer']);
+  await server.destroy();
+  const reopened = await connectPostgres({ connectionString: process.env.TEST_DATABASE_URL, accessTokenSecret, logger });
+  server = createServer({ port: 0, postgres: reopened, logger });
+  await server.listen();
+  assert.equal((await api('history')).status, 200, 'assignments must survive server restart');
+  await reopened.setDocumentRestorers(id, []);
+  assert.equal((await api('history')).status, 403);
+  assert.equal(await reopened.resolveRole({ documentId: id, username: 'another' }), 'editor');
 });

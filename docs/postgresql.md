@@ -6,7 +6,7 @@
 npm ci --cache ./.npm-cache --no-audit --no-fund
 npm run build
 cp postgres.env.example postgres.env
-# Заполнить пароль БД, ключ ACCESS_TOKEN_SECRET и RESTORER_USERNAMES.
+# Заполнить пароль БД и ключ ACCESS_TOKEN_SECRET.
 # Заменить TODO с URL предзагрузки в src/config.mjs.
 docker compose --env-file postgres.env up -d --build
 ```

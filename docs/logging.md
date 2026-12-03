@@ -4,7 +4,7 @@
 
 ## Индивидуальные пользователи
 
-Сервер проверяет подпись accessToken (JWT HS256), полученного фронтендом от сервиса авторизации. Поле `username` становится ID и именем автора версии. Общий ключ задаётся через `ACCESS_TOKEN_SECRET`; список проверяющих — через `RESTORER_USERNAMES`. Альтернатива с `role` из JWT оставлена в `src/users.mjs` закомментированной с `TODO`. Подробности — в [README](../README.md).
+Сервер проверяет подпись accessToken (JWT HS256), полученного фронтендом от сервиса авторизации. Поле `username` становится ID и именем автора версии. Общий ключ задаётся через `ACCESS_TOKEN_SECRET`; права на документ определяются динамически через `resolveRole` или таблицу PostgreSQL `crdt_document_restorers`. Роль из JWT не используется. Подробности — в [README](../README.md).
 
 ## Включение отправки в SigNoz
 
@@ -12,11 +12,13 @@
 
 ```sh
 export DATABASE_URL='postgresql://crdt_user:password@127.0.0.1:5432/crdt_demo'
-# ACCESS_TOKEN_SECRET и RESTORER_USERNAMES заполнены в postgres.env
+# ACCESS_TOKEN_SECRET заполнен в postgres.env
 node --env-file=postgres.env --env-file=signoz.env src/server.mjs
 ```
 
 Экспортёр отправляет Protobuf партиями в фоне. Без переменных OTLP приложение пишет только в stdout и не устанавливает внешних соединений для телеметрии. Если экспортёр не может доставить пакет, в stdout появляется `otlp.export_failed`. При недоступном коллекторе очереди экспорта ограничены, а история версий остаётся в PostgreSQL. По завершении сервер просит экспортёр отправить оставшиеся записи. Для подробных событий синхронизации и раздачи файлов установите `LOG_LEVEL=DEBUG`.
+
+Подключён `@hocuspocus/extension-logger`: при `LOG_LEVEL=DEBUG` события нового подключения, WebSocket upgrade и изменения документа записываются как `hocuspocus.log` с полем `message` через тот же JSON/OTLP-логгер. Дубли событий загрузки, отключения и остановки отключены. Стандартные HTTP-сообщения с полным URL и события `onStoreDocument` отключены; успешное сохранение подтверждается нашими событиями записи в хранилище.
 
 В разделе Logs в SigNoz найдите сервис `hocuspocus-postgres` или имя из `OTEL_SERVICE_NAME`. Имя события передаётся как тело OTLP-записи, остальные поля доступны как атрибуты. При разборе отката найдите `document.restored` и сопоставьте его с `http.request` по `request_id`. Сервер также возвращает этот ID в заголовке `X-Request-ID`.
 

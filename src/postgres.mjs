@@ -13,7 +13,7 @@ export const validVersion = value => /^[1-9][0-9]{0,18}$/.test(value ?? '') &&
   BigInt(value) <= 9223372036854775807n;
 
 export async function connectPostgres({
-  connectionString, accessTokenSecret, restorerUsernames, logger = createLogger(),
+  connectionString, accessTokenSecret, logger = createLogger(),
   versionDebounceMs = 30000, retentionDays = 5, maintenanceMs = 1000,
   initialDocumentUrl, initialDocumentToken, initialTimeoutMs = 15000,
 
@@ -22,7 +22,7 @@ export async function connectPostgres({
       !Number.isFinite(retentionDays) || retentionDays <= 0 || !Number.isFinite(maintenanceMs) || maintenanceMs <= 0) {
     throw new Error('Invalid debounce/retention configuration');
   }
-  const identity = createIdentityLookup({ accessTokenSecret, restorerUsernames });
+  const identity = createIdentityLookup({ accessTokenSecret });
   const pool = new pg.Pool({ connectionString, connectionTimeoutMillis: 5000 });
   pool.on('error', error => logger.error('db.connection_error', errorFields(error)));
   let guard;
@@ -175,6 +175,27 @@ export async function connectPostgres({
 
   return {
     identity,
+
+    async resolveRole({ documentId, username }) {
+      const { rowCount } = await query(
+        'SELECT 1 FROM crdt_document_restorers WHERE document_name=$1 AND username=$2',
+        [documentId, username],
+      );
+      return rowCount ? 'restorer' : 'editor';
+    },
+
+    // Вызывать только из доверенной серверной логики назначения прав.
+    async setDocumentRestorers(documentId, usernames) {
+      if (typeof documentId !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(documentId) ||
+          !Array.isArray(usernames) || usernames.some(name => typeof name !== 'string' ||
+            !name.trim() || name !== name.trim() || name.length > 128 || /[\u0000-\u001f\u007f]/.test(name))) {
+        throw new Error('Invalid document restorers');
+      }
+      await serialize({ name: documentId }, () => query(`WITH removed AS (
+        DELETE FROM crdt_document_restorers WHERE document_name=$1 AND NOT (username=ANY($2::text[]))
+      ) INSERT INTO crdt_document_restorers(document_name,username)
+        SELECT $1, unnest($2::text[]) ON CONFLICT DO NOTHING`, [documentId, [...new Set(usernames)]]));
+    },
 
     async load(document, context) {
       const head = await latest(document.name);

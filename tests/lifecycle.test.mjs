@@ -39,7 +39,7 @@ test('delayed prefill, Hocuspocus synchronization, batched versions, durable pen
   await once(upstream, 'listening');
   const settings = {
     connectionString: process.env.TEST_DATABASE_URL,
-    accessTokenSecret, restorerUsernames: ['reviewer'], logger,
+    accessTokenSecret, logger,
     editorAccessToken: signAccessToken({ username: 'editor' }),
     restorerAccessToken: signAccessToken({ username: 'reviewer' }),
     versionDebounceMs: 300, maintenanceMs: 25,
@@ -50,6 +50,7 @@ test('delayed prefill, Hocuspocus synchronization, batched versions, durable pen
   async function start() {
     // Tests use separate databases: advisory lock is intentionally exclusive.
     const postgres = await connectPostgres(settings);
+    await postgres.setDocumentRestorers(id, ['reviewer']);
     server = createServer({ postgres, logger, port: 0 });
     await server.listen();
   }
@@ -143,7 +144,7 @@ test('upgrade migrates old delivery queue into permanent PostgreSQL archive', as
     const payload = { nested: [{ value: null, name: 'Проверено' }] };
     await db.query('INSERT INTO crdt_delivery_outbox(version_id,document_name,payload,actor_id,actor_name) VALUES($1,$2,$3,$4,$5)',
       [version.id, name, JSON.stringify(payload), 'reviewer', 'Проверяющий']);
-    store = await connectPostgres({ connectionString: process.env.TEST_DATABASE_URL, accessTokenSecret, restorerUsernames: ['reviewer'], logger: createLogger({ write() {} }) });
+    store = await connectPostgres({ connectionString: process.env.TEST_DATABASE_URL, accessTokenSecret, logger: createLogger({ write() {} }) });
     assert.equal((await db.query("SELECT to_regclass('crdt_delivery_outbox') AS name")).rows[0].name, null);
     const archived = (await db.query('SELECT * FROM crdt_verified_documents WHERE version_id=$1', [version.id])).rows[0];
     assert.deepEqual(archived.payload, payload);

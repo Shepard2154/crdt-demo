@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import { HocuspocusProvider } from '@hocuspocus/provider';
 import { Doc } from 'yjs';
 import { createServer } from '../src/server.mjs';
+import { createLogger } from '../src/logging.mjs';
 import { createIdentityLookup } from '../src/users.mjs';
 import { accessTokenSecret, signAccessToken } from './auth-fixture.mjs';
 
@@ -26,7 +27,9 @@ test('two editors merge, then a new client restores the saved text', { timeout: 
   const dataDir = await mkdtemp(join(tmpdir(), 'hocuspocus-demo-'));
   const id = 'reopen';
   const clients = new Set();
-  let server = createServer({ port: 0, dataDir, identity });
+  const logs = [];
+  const logger = createLogger({ level: 'DEBUG', write: record => logs.push(record) });
+  let server = createServer({ port: 0, dataDir, identity, logger });
 
   function connect() {
     const document = new Doc();
@@ -63,7 +66,7 @@ test('two editors merge, then a new client restores the saved text', { timeout: 
     const base = 'http://127.0.0.1:' + server.httpServer.address().port;
     assert.equal((await fetch(base + '/api/session')).status, 401);
     assert.equal((await fetch(base + '/api/session', { headers: { Authorization: 'Bearer test-editor' } })).status, 401);
-    assert.deepEqual(await (await fetch(base + '/api/session', { headers })).json(), { username: 'test-editor', role: 'editor' });
+    assert.deepEqual(await (await fetch(base + '/api/session?doc=' + id, { headers })).json(), { username: 'test-editor', role: 'editor' });
     const page = await fetch(base);
     assert.match(await page.text(), /\/client\.js/);
     const bundle = await fetch(base + '/client.js');
@@ -96,6 +99,14 @@ test('two editors merge, then a new client restores the saved text', { timeout: 
     await checkRestored(expected);
     await server.destroy();
 
+    const diagnostics = logs.filter(record => record.event === 'hocuspocus.log');
+    for (const message of ['Upgrading connection', 'New connection to "reopen"', 'Document "reopen" changed.']) {
+      assert.ok(diagnostics.some(record => record.message.includes(message)), message);
+    }
+    assert.ok(diagnostics.every(record => record.level === 'DEBUG'));
+    assert.ok(diagnostics.every(record => !/Incoming HTTP|Loaded document|Connection to .* closed|Shut down|Store "/.test(record.message)));
+    assert.ok(!JSON.stringify(logs).includes(accessToken));
+
     server = createServer({ port: 0, dataDir, identity });
     await server.listen();
     await checkRestored(expected);
@@ -104,4 +115,80 @@ test('two editors merge, then a new client restores the saved text', { timeout: 
     await server.destroy();
     await rm(dataDir, { recursive: true, force: true });
   }
+});
+
+test('dynamic resolver scopes HTTP privileges by document and applies revocation without a new token', async t => {
+  const grants = new Map([['first', 'restorer']]);
+  const calls = [];
+  const postgres = {
+    async history(id) { calls.push(['history', id]); return { versions: [] }; },
+    async preview(id) { calls.push(['version', id]); return {}; },
+    async restore(_instance, id) { calls.push(['restore', id]); return { status: 200, body: {} }; },
+    async verify(id) { calls.push(['deliver', id]); return { status: 200, body: {} }; },
+    async close() {},
+  };
+  const logger = createLogger({ write() {} });
+  const server = createServer({ port: 0, postgres, identity, logger,
+    async resolveRole({ documentId, username }) {
+      assert.equal(username, 'test-editor');
+      if (documentId === 'failure') throw new Error('Role service unavailable');
+      if (documentId === 'invalid') return 'admin';
+      if (documentId === 'denied') return null;
+      return grants.get(documentId) ?? 'editor';
+    },
+  });
+  t.after(() => server.destroy());
+  await server.listen();
+  const base = 'http://127.0.0.1:' + server.httpServer.address().port;
+  const api = (path, doc) => fetch(base + '/api/' + path + '?' + new URLSearchParams({ doc, version: '1', head: '1' }), {
+    headers, method: path === 'restore' || path === 'deliver' ? 'POST' : 'GET',
+  });
+  assert.equal((await fetch(base + '/api/session', { headers })).status, 400);
+  assert.equal((await (await api('session', 'first')).json()).role, 'restorer');
+  assert.equal((await (await api('session', 'second')).json()).role, 'editor');
+  for (const path of ['history', 'version', 'restore', 'deliver']) {
+    assert.equal((await api(path, 'first')).status, 200);
+    assert.equal((await api(path, 'second')).status, 403);
+  }
+  grants.delete('first');
+  grants.set('second', 'restorer');
+  assert.equal((await (await api('session', 'first')).json()).role, 'editor');
+  for (const path of ['history', 'version', 'restore', 'deliver']) {
+    assert.equal((await api(path, 'first')).status, 403);
+    assert.equal((await api(path, 'second')).status, 200);
+    assert.equal((await api(path, 'failure')).status, 500);
+    assert.equal((await api(path, 'invalid')).status, 500);
+    assert.equal((await api(path, 'denied')).status, 403);
+  }
+  assert.equal(calls.length, 8, 'denied requests must not reach storage');
+});
+
+test('open WebSocket uses the current document role in audit after reassignment', async t => {
+  const dataDir = await mkdtemp(join(tmpdir(), 'hocuspocus-roles-'));
+  let role = 'restorer';
+  const records = [];
+  const server = createServer({ port: 0, dataDir, identity,
+    resolveRole: async () => role,
+    logger: createLogger({ write: record => records.push(record) }),
+  });
+  const document = new Doc();
+  let provider;
+  t.after(async () => {
+    provider?.destroy();
+    document.destroy();
+    await server.destroy();
+    await rm(dataDir, { recursive: true, force: true });
+  });
+  await server.listen();
+  provider = new HocuspocusProvider({
+    url: 'ws://127.0.0.1:' + server.httpServer.address().port + '/hocuspocus',
+    name: 'roles', document, token: accessToken,
+  });
+  await waitFor(() => provider.synced, 'WebSocket did not sync');
+  const text = document.getText('body');
+  text.insert(0, 'a');
+  await waitFor(() => records.some(r => r.event === 'document.file_saved' && r.actor_role === 'restorer'), 'initial role missing');
+  role = 'editor';
+  text.insert(1, 'b');
+  await waitFor(() => records.some(r => r.event === 'document.file_saved' && r.actor_role === 'editor'), 'revoked role remained cached');
 });

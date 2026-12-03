@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Server } from '@hocuspocus/server';
+import { Logger } from '@hocuspocus/extension-logger';
 import { Doc, applyUpdate, encodeStateAsUpdate } from 'yjs';
 
 import { connectPostgres, validVersion } from './postgres.mjs';
@@ -16,8 +17,17 @@ const html = new URL('../demo/public/index.html', import.meta.url);
 const javascript = new URL('../demo/public/client.js', import.meta.url);
 const routes = new Set(['/', '/client.js', '/api/session', '/api/export', '/api/history', '/api/version', '/api/restore', '/api/deliver']);
 
-export function createServer({ port = 1234, address = '127.0.0.1', dataDir = 'data', stopOnSignals = false, postgres, identity = postgres?.identity ?? (() => null), logger = createLogger() } = {}) {
+export function createServer({ port = 1234, address = '127.0.0.1', dataDir = 'data', stopOnSignals = false, postgres, identity = postgres?.identity ?? (() => null), resolveRole = postgres?.resolveRole ?? (() => 'editor'), logger = createLogger() } = {}) {
   if (!postgres) mkdirSync(dataDir, { recursive: true });
+
+  // Идентификация отделена от актуальных прав на конкретный документ.
+  async function documentActor(actor, documentId) {
+    if (!actor) return null;
+    const role = await resolveRole({ documentId, username: actor.id });
+    if (role === null) return null;
+    if (role !== 'editor' && role !== 'restorer') throw new Error('Invalid document role');
+    return { ...actor, role };
+  }
 
   function documentPath(name) {
     if (!validName(name)) throw new Error('Invalid document name');
@@ -37,6 +47,15 @@ export function createServer({ port = 1234, address = '127.0.0.1', dataDir = 'da
     port,
     quiet: true,
     stopOnSignals,
+    extensions: [new Logger({
+      log: message => logger.debug('hocuspocus.log', { message }),
+      onLoadDocument: false,
+      onStoreDocument: false,
+      onDisconnect: false,
+      onRequest: false,
+      onDestroy: false,
+      onConfigure: false,
+    })],
 
     async onDestroy() {
       try {
@@ -50,7 +69,7 @@ export function createServer({ port = 1234, address = '127.0.0.1', dataDir = 'da
     async onAuthenticate({ token, documentName, socketId }) {
       const valid = validName(documentName);
       const fields = { document_id: valid ? documentName : undefined, connection_id: socketId };
-      const actor = identity(token);
+      const actor = valid ? await documentActor(await identity(token), documentName) : null;
       if (!valid || !actor) {
         logger.warn('ws.auth_denied', fields);
         throw new Error('Access denied');
@@ -61,6 +80,9 @@ export function createServer({ port = 1234, address = '127.0.0.1', dataDir = 'da
     },
 
     async beforeSync(event) {
+      const actor = await documentActor(event.context?.actor, event.documentName);
+      if (!actor) throw new Error('Access denied');
+      event.context.actor = actor;
       logger.debug('ws.sync_message', {
         document_id: event.documentName, connection_id: event.connection.socketId,
         ...actorFields(event.context?.actor), ...postgres?.head(event.document),
@@ -150,9 +172,10 @@ export function createServer({ port = 1234, address = '127.0.0.1', dataDir = 'da
         } else if (url.pathname.startsWith('/api/')) {
           const sendJson = (status, data) => send(status, 'application/json', JSON.stringify(data));
           const token = request.headers.authorization?.match(/^Bearer (.+)$/i)?.[1];
-          const actor = identity(token);
-          Object.assign(fields, actorFields(actor));
           const id = url.searchParams.get('doc') ?? '';
+          const authenticated = await identity(token);
+          const actor = validName(id) ? await documentActor(authenticated, id) : authenticated;
+          Object.assign(fields, actorFields(actor));
           const version = url.searchParams.get('version');
           const head = url.searchParams.get('head');
           const before = url.searchParams.get('before');
@@ -162,12 +185,14 @@ export function createServer({ port = 1234, address = '127.0.0.1', dataDir = 'da
           if (validVersion(head)) fields.expected_version_id = head;
           if (validVersion(before)) fields.before_version_id = before;
 
-          if (!actor) {
+          if (!authenticated) {
             sendJson(401, { error: 'Требуется действующий accessToken' });
-          } else if (request.method === 'GET' && url.pathname === '/api/session') {
-            sendJson(200, { role: actor.role, username: actor.id });
           } else if (!validName(id)) {
             sendJson(400, { error: 'Некорректное имя документа' });
+          } else if (!actor) {
+            sendJson(403, { error: 'Нет доступа к документу' });
+          } else if (request.method === 'GET' && url.pathname === '/api/session') {
+            sendJson(200, { role: actor.role, username: actor.id });
           } else if (request.method === 'POST' && url.pathname === '/api/export') {
             if (postgres) {
               const { text, json, metadata } = await postgres.export(id);
@@ -250,7 +275,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   try {
     const auth = {
       accessTokenSecret: process.env.ACCESS_TOKEN_SECRET,
-      restorerUsernames: (process.env.RESTORER_USERNAMES ?? '').split(',').map(name => name.trim()).filter(Boolean),
     };
     const identity = createIdentityLookup(auth);
     postgres = process.env.DATABASE_URL ? await connectPostgres({

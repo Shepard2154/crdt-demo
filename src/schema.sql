@@ -78,3 +78,11 @@ BEGIN
 END $migration$;
 CREATE INDEX IF NOT EXISTS crdt_documents_expiration ON crdt_documents(expires_at);
 COMMIT;
+
+-- Назначения принадлежат бизнес-документу, а не временной истории CRDT.
+-- Их можно создавать до первой синхронизации и менять во время работы.
+CREATE TABLE IF NOT EXISTS crdt_document_restorers (
+  document_name text NOT NULL CHECK (document_name ~ '^[a-zA-Z0-9_-]{1,64}$'),
+  username text NOT NULL CHECK (length(username) BETWEEN 1 AND 128 AND username = btrim(username)),
+  PRIMARY KEY (document_name, username)
+);

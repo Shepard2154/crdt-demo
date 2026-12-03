@@ -244,11 +244,10 @@ href="hocuspocus/index.html">Документация Hocuspocus</a></p>
 <p>Сервер проверяет подпись accessToken (JWT HS256), полученного
 фронтендом от сервиса авторизации. Поле <code>username</code> становится
 ID и именем автора версии. Общий ключ задаётся через
-<code>ACCESS_TOKEN_SECRET</code>; список проверяющих — через
-<code>RESTORER_USERNAMES</code>. Альтернатива с <code>role</code> из JWT
-оставлена в <code>src/users.mjs</code> закомментированной с
-<code>TODO</code>. Подробности — в <a
-href="../README.md">README</a>.</p>
+<code>ACCESS_TOKEN_SECRET</code>; права на документ определяются динамически
+через <code>resolveRole</code> или таблицу PostgreSQL
+<code>crdt_document_restorers</code>. Роль из JWT не используется.
+Подробности — в <a href="../README.md">README</a>.</p>
 <h2 id="включение-отправки-в-signoz">Включение отправки в SigNoz</h2>
 <p>Журнал пишется строками JSON в stdout сразу. Для отправки тех же
 событий по OTLP/HTTP скопируйте <code>signoz.env.example</code> в
@@ -259,7 +258,7 @@ href="../README.md">README</a>.</p>
 <code>signoz-ingestion-key</code>. Ключ остаётся в конфигурации
 Node.js.</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">DATABASE_URL</span><span class="op">=</span><span class="st">&#39;postgresql://crdt_user:password@127.0.0.1:5432/crdt_demo&#39;</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co"># ACCESS_TOKEN_SECRET и RESTORER_USERNAMES заполнены в postgres.env</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co"># ACCESS_TOKEN_SECRET заполнен в postgres.env</span></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">node</span> <span class="at">--env-file</span><span class="op">=</span>postgres.env <span class="at">--env-file</span><span class="op">=</span>signoz.env src/server.mjs</span></code></pre></div>
 <p>Экспортёр отправляет Protobuf партиями в фоне. Без переменных OTLP
 приложение пишет только в stdout и не устанавливает внешних соединений
@@ -269,6 +268,7 @@ Node.js.</p>
 завершении сервер просит экспортёр отправить оставшиеся записи. Для
 подробных событий синхронизации и раздачи файлов установите
 <code>LOG_LEVEL=DEBUG</code>.</p>
+<p>Подключён <code>@hocuspocus/extension-logger</code>: при <code>LOG_LEVEL=DEBUG</code> события нового подключения, WebSocket upgrade и изменения документа записываются как <code>hocuspocus.log</code> с полем <code>message</code> через тот же JSON/OTLP-логгер. Дубли событий загрузки, отключения и остановки отключены. Стандартные HTTP-сообщения с полным URL и события <code>onStoreDocument</code> отключены; успешное сохранение подтверждается нашими событиями записи в хранилище.</p>
 <p>В разделе Logs в SigNoz найдите сервис
 <code>hocuspocus-postgres</code> или имя из
 <code>OTEL_SERVICE_NAME</code>. Имя события передаётся как тело
