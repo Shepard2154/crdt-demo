@@ -13,5 +13,4 @@ config/users.json
 
 npm-tarballs/
 
-nexus-uploader/
 .DS_Store

@@ -109,7 +109,7 @@ npm ci --offline --cache ./.npm-cache --no-audit --no-fund
 npm run build
 ```
 
-`npm run download` скачивает через `npm pack` отдельные оригинальные `.tgz` в `npm-tarballs/` для загрузки в npm-hosted Nexus. Включены все зависимости из `package-lock.json`: прямые, транзитивные, dev, peer и optional. Контрольные суммы файлов сверяются с lock-файлом. Старые `npm-tarballs/` и `.npm-cache` очищаются; `node_modules` эта команда не изменяет. Общий архив и резервные копии не создаются. Публикация в Nexus описана в [docs/nexus.md](docs/nexus.md).
+`npm run download` скачивает через `npm pack` отдельные оригинальные `.tgz` в `npm-tarballs/` для переноса зависимостей. Включены все зависимости из `package-lock.json`: прямые, транзитивные, dev, peer и optional. Контрольные суммы файлов сверяются с lock-файлом. Старые `npm-tarballs/` и `.npm-cache` очищаются; `node_modules` эта команда не изменяет. Общий архив и резервные копии не создаются.
 
 Для установки без сети перенесите каталог проекта с актуальными `package.json`, `package-lock.json`, `.npm-cache` и выполните:
 

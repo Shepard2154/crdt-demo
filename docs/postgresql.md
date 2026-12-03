@@ -25,4 +25,4 @@ npm test
 TEST_DATABASE_URL=postgresql://user:password@127.0.0.1:5432/crdt_test npm run test:postgres
 ```
 
-Зависимости скачиваются через `npm run download` отдельными `.tgz` в `npm-tarballs/` для Nexus. Команда очищает прежние файлы пакетов и локальный кэш, не изменяя `node_modules`. Для установки без сети используйте `npm ci --offline --cache ./.npm-cache --include=dev --include=optional --include=peer --no-audit --no-fund`. Общие архивы библиотек и резервные копии старых зависимостей не создаются.
+Зависимости скачиваются через `npm run download` отдельными `.tgz` в `npm-tarballs/` для переноса зависимостей. Команда очищает прежние файлы пакетов и локальный кэш, не изменяя `node_modules`. Для установки без сети используйте `npm ci --offline --cache ./.npm-cache --include=dev --include=optional --include=peer --no-audit --no-fund`. Общие архивы библиотек и резервные копии старых зависимостей не создаются.

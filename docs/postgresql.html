@@ -266,7 +266,7 @@ JSON-снимки сохраняются в <code>crdt_verified_documents</code>
 <div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">npm</span> test</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="va">TEST_DATABASE_URL</span><span class="op">=</span>postgresql://user:password@127.0.0.1:5432/crdt_test <span class="ex">npm</span> run test:postgres</span></code></pre></div>
 <p>Зависимости скачиваются через <code>npm run download</code>
-отдельными <code>.tgz</code> в <code>npm-tarballs/</code> для Nexus.
+отдельными <code>.tgz</code> в <code>npm-tarballs/</code> для переноса зависимостей.
 Команда очищает прежние файлы пакетов и локальный кэш, не изменяя
 <code>node_modules</code>. Для установки без сети используйте
 <code>npm ci --offline --cache ./.npm-cache --include=dev --include=optional --include=peer --no-audit --no-fund</code>.
