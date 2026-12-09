@@ -241,13 +241,15 @@
 <p><a href="postgresql.html">Руководство PostgreSQL</a> · <a
 href="hocuspocus/index.html">Документация Hocuspocus</a></p>
 <h2 id="индивидуальные-пользователи">Индивидуальные пользователи</h2>
-<p>Сервер проверяет подпись accessToken (JWT HS256), полученного
-фронтендом от сервиса авторизации. Поле <code>username</code> становится
-ID и именем автора версии. Общий ключ задаётся через
-<code>ACCESS_TOKEN_SECRET</code>; права на документ определяются
-динамически через <code>resolveRole</code> или таблицу PostgreSQL
-<code>crdt_document_restorers</code>. Роль из JWT не используется.
-Подробности — в <a href="../README.md">README</a>.</p>
+<p>Сервер локально декодирует accessToken; в Compose проверка подписи
+временно выключена
+(<code>ACCESS_TOKEN_VERIFY_SIGNATURE: "false"</code>). При включении
+флага проверяет JWT HS256 без сетевых запросов. Поле
+<code>username</code> становится ID и именем автора версии. Общий ключ
+задаётся через <code>ACCESS_TOKEN_SECRET</code>; права на документ
+определяются динамически через <code>resolveRole</code> или таблицу
+PostgreSQL <code>crdt_document_restorers</code>. Роль из JWT не
+используется. Подробности — в <a href="../README.md">README</a>.</p>
 <h2 id="включение-отправки-в-signoz">Включение отправки в SigNoz</h2>
 <p>Журнал всегда пишется строками JSON в stdout. Все параметры
 локального корпоративного SigNoz находятся в <code>environment</code>

@@ -38,3 +38,14 @@ test('missing or short signing secret prevents startup', () => {
     assert.throws(() => createIdentityLookup({ accessTokenSecret: secret }), /ACCESS_TOKEN_SECRET/);
   }
 });
+
+test('decode-only mode needs no secret and accepts unverified payloads without granting token roles', () => {
+  const decodeOnly = createIdentityLookup({ verifySignature: false });
+  const token = signAccessToken({ username: 'writer', role: 'restorer', exp: 1 }, 'any-password');
+  assert.deepEqual(decodeOnly(token), { id: 'writer', name: 'writer', role: 'editor' });
+  const [header, payload] = token.split('.');
+  assert.equal(decodeOnly(header + '.' + payload + '.').id, 'writer');
+  for (const invalid of ['', 'bad', 'a.b.c', signAccessToken({}), signAccessToken({ username: 42 })]) {
+    assert.equal(decodeOnly(invalid), null);
+  }
+});

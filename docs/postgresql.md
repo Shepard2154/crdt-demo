@@ -10,7 +10,7 @@ Compose запускает сервер и одну PostgreSQL. База дос�
 
 Для подключения без Compose укажите адрес своей PostgreSQL в `DATABASE_URL` и выполните `node src/server.mjs`. Приложение применяет `src/schema.sql` автоматически; пользователь БД должен иметь права на создание и изменение таблиц.
 
-`crdt_documents` хранит актуальное состояние Yjs, `crdt_document_versions` — историю с debounce. Проверенные JSON-снимки сохраняются в `crdt_verified_documents` и остаются после удаления рабочего документа по сроку хранения. Поля `actor_id` и `actor_name` заполняются из `username` проверенного accessToken.
+`crdt_documents` хранит актуальное состояние Yjs, `crdt_document_versions` — историю с debounce. Проверенные JSON-снимки сохраняются в `crdt_verified_documents` и остаются после удаления рабочего документа по сроку хранения. Поля `actor_id` и `actor_name` заполняются из `username` декодированного accessToken (проверка подписи зависит от ACCESS_TOKEN_VERIFY_SIGNATURE).
 
 Все тесты находятся в `tests/`. Для интеграционных тестов используйте отдельную базу:
 

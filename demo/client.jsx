@@ -3,7 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { useStore } from 'zustand';
 import { createDocumentStore, syncStatus } from './store.mjs';
 
-import { documentName } from '../src/document-identity.mjs';
+// Same canonical wire format as the sync API; demo has no server source dependency.
+const documentName = (bucket, key) => new URLSearchParams({ bucket, key }).toString();
 
 const params = new URLSearchParams(location.search);
 const store = createDocumentStore({

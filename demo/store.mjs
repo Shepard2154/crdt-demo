@@ -1,7 +1,7 @@
 import { createStore } from 'zustand/vanilla';
 import { HocuspocusProvider } from '@hocuspocus/provider';
 import * as Y from 'yjs';
-import { patchJSON } from '../src/document-json.mjs';
+import { patchJSON } from './document-json.mjs';
 
 const emptySession = {
   role: null, connected: false, synced: false, pending: false, connecting: false,

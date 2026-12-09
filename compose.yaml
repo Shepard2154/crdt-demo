@@ -10,6 +10,10 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql://crdt_user:crdt_password@postgres:5432/crdt_demo
+      # Временный режим: только декодирование JWT, без проверки подписи.
+      ACCESS_TOKEN_VERIFY_SIGNATURE: "false"
+      # Для проверки подписи включите флаг и задайте общий ключ (32+ байт).
+      ACCESS_TOKEN_SECRET: ""
       LOG_LEVEL: INFO
       SIGNOZ_ENABLED: "false"
       OTEL_SERVICE_NAME: hocuspocus-postgres
@@ -18,8 +22,6 @@ services:
       # Basic Auth корпоративного OTLP proxy/collector, не веб-интерфейса SigNoz.
       SIGNOZ_LOGIN: ""
       SIGNOZ_PASSWORD: ""
-    volumes:
-      - runtime:/app/runtime
 
   postgres:
     image: postgres:16.16-alpine3.24
@@ -41,4 +43,3 @@ services:
 
 volumes:
   pgdata:
-  runtime:

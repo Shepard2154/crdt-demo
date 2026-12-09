@@ -13,10 +13,8 @@ import { INITIAL_DOCUMENT_URL } from './config.mjs';
 import { createIdentityLookup } from './users.mjs';
 
 import { documentName, validDocumentName as validName } from './document-identity.mjs';
-import { runtimeSecret } from './runtime-secret.mjs';
-const html = new URL('../demo/public/index.html', import.meta.url);
-const javascript = new URL('../demo/public/client.js', import.meta.url);
-const routes = new Set(['/', '/client.js', '/api/session', '/api/export', '/api/history', '/api/version', '/api/restore', '/api/deliver']);
+import { startupError } from './startup-error.mjs';
+const routes = new Set(['/health', '/api/session', '/api/export', '/api/history', '/api/version', '/api/restore', '/api/deliver']);
 
 export function createServer({ port = 1234, address = '127.0.0.1', dataDir = 'data', stopOnSignals = false, postgres, identity = postgres?.identity ?? (() => null), resolveRole = postgres?.resolveRole ?? (() => 'editor'), logger = createLogger() } = {}) {
   if (!postgres) mkdirSync(dataDir, { recursive: true });
@@ -219,10 +217,8 @@ export function createServer({ port = 1234, address = '127.0.0.1', dataDir = 'da
       }
 
       try {
-        if (request.method === 'GET' && url.pathname === '/') {
-          send(200, 'text/html', readFileSync(html));
-        } else if (request.method === 'GET' && url.pathname === '/client.js') {
-          send(200, 'text/javascript', readFileSync(javascript));
+        if (request.method === 'GET' && url.pathname === '/health') {
+          send(200, 'application/json', JSON.stringify({ status: 'ok' }));
         } else if (url.pathname.startsWith('/api/')) {
           const sendJson = (status, data) => send(status, 'application/json', JSON.stringify(data));
           const token = request.headers.authorization?.match(/^Bearer (.+)$/i)?.[1];
@@ -328,13 +324,20 @@ export function createServer({ port = 1234, address = '127.0.0.1', dataDir = 'da
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const logger = createLogger();
+  let logger;
   let postgres;
+  let stage = 'logging configuration';
   try {
+    logger = createLogger();
+    stage = 'ACCESS_TOKEN_VERIFY_SIGNATURE / ACCESS_TOKEN_SECRET: local JWT configuration';
+    const verifySignature = process.env.ACCESS_TOKEN_VERIFY_SIGNATURE ?? 'true';
+    if (!['true', 'false'].includes(verifySignature)) throw new Error('ACCESS_TOKEN_VERIFY_SIGNATURE must be true or false');
     const auth = {
-      accessTokenSecret: runtimeSecret(),
+      accessTokenSecret: process.env.ACCESS_TOKEN_SECRET,
+      verifySignature: verifySignature === 'true',
     };
     const identity = createIdentityLookup(auth);
+    stage = 'DATABASE_URL: PostgreSQL connection and schema';
     postgres = process.env.DATABASE_URL ? await connectPostgres({
       connectionString: process.env.DATABASE_URL,
       ...auth,
@@ -345,6 +348,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       initialDocumentToken: process.env.INITIAL_DOCUMENT_TOKEN,
       initialTimeoutMs: Number(process.env.INITIAL_DOCUMENT_TIMEOUT_MS ?? 15000),
     }) : undefined;
+    stage = 'DATA_DIR: local storage (only without DATABASE_URL)';
     const server = createServer({
       identity,
       postgres,
@@ -354,17 +358,19 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       dataDir: process.env.DATA_DIR ?? fileURLToPath(new URL('../data/', import.meta.url)),
       stopOnSignals: true,
     });
+    stage = 'HOST/PORT: HTTP and WebSocket listener';
     await server.listen();
     logger.info('server.started', {
       url: 'http://127.0.0.1:' + server.httpServer.address().port,
       storage: postgres ? 'postgresql' : 'file',
     });
   } catch (error) {
-    logger.error('server.startup_failed', errorFields(error));
-    await postgres?.close();
-    await logger.close();
-    // Сообщение об ошибке конфигурации не включаем в телеметрию.
-    console.error('Не удалось запустить сервер. Проверьте конфигурацию и журнал запуска.');
+    const details = startupError(error, stage);
+    if (logger) logger.error('server.startup_failed', details);
+    else console.error(JSON.stringify({ level: 'ERROR', event: 'server.startup_failed', ...details }));
+    console.error(`Не удалось запустить сервер: ${details.startup_stage}. ${details.error_message}`);
+    console.error(`${details.error_hint} Логи: ${details.logs}`);
+    try { await postgres?.close(); } finally { await logger?.close(); }
     process.exitCode = 1;
   }
 }

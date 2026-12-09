@@ -1,0 +1,10 @@
+services:
+  demo:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      # Адрес отдельного сервера синхронизации, доступный из контейнера demo.
+      SYNC_SERVER_URL: http://host.docker.internal:1234
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

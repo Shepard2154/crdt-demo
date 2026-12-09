@@ -254,7 +254,8 @@ href="../README.md">README</a>.</p>
 JSON-снимки сохраняются в <code>crdt_verified_documents</code> и
 остаются после удаления рабочего документа по сроку хранения. Поля
 <code>actor_id</code> и <code>actor_name</code> заполняются из
-<code>username</code> проверенного accessToken.</p>
+<code>username</code> декодированного accessToken (проверка подписи
+зависит от ACCESS_TOKEN_VERIFY_SIGNATURE).</p>
 <p>Все тесты находятся в <code>tests/</code>. Для интеграционных тестов
 используйте отдельную базу:</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">npm</span> test</span>

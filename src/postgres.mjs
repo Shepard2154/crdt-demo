@@ -14,7 +14,7 @@ export const validVersion = value => /^[1-9][0-9]{0,18}$/.test(value ?? '') &&
   BigInt(value) <= 9223372036854775807n;
 
 export async function connectPostgres({
-  connectionString, accessTokenSecret, logger = createLogger(),
+  connectionString, accessTokenSecret, verifySignature = true, logger = createLogger(),
   versionDebounceMs = 30000, retentionDays = 5, maintenanceMs = 1000,
   initialDocumentUrl, initialDocumentToken, initialTimeoutMs = 15000,
 
@@ -23,7 +23,7 @@ export async function connectPostgres({
       !Number.isFinite(retentionDays) || retentionDays <= 0 || !Number.isFinite(maintenanceMs) || maintenanceMs <= 0) {
     throw new Error('Invalid debounce/retention configuration');
   }
-  const identity = createIdentityLookup({ accessTokenSecret });
+  const identity = createIdentityLookup({ accessTokenSecret, verifySignature });
   const pool = new pg.Pool({ connectionString, connectionTimeoutMillis: 5000 });
   pool.on('error', error => logger.error('db.connection_error', errorFields(error)));
   let guard;

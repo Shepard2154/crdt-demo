@@ -67,11 +67,9 @@ test('two editors merge, then a new client restores the saved text', { timeout: 
     assert.equal((await fetch(base + '/api/session')).status, 401);
     assert.equal((await fetch(base + '/api/session', { headers: { Authorization: 'Bearer test-editor' } })).status, 401);
     assert.deepEqual(await (await fetch(base + '/api/session?doc=' + id, { headers })).json(), { username: 'test-editor', role: 'editor' });
-    const page = await fetch(base);
-    assert.match(await page.text(), /\/client\.js/);
-    const bundle = await fetch(base + '/client.js');
-    assert.equal(bundle.status, 200);
-    await bundle.arrayBuffer();
+    assert.equal((await fetch(base)).status, 404);
+    assert.equal((await fetch(base + '/client.js')).status, 404);
+    assert.deepEqual(await (await fetch(base + '/health')).json(), { status: 'ok' });
     const response = await fetch(base + '/api/export?doc=' + id, { method: 'POST', headers });
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { id, text: expected, json: { body: expected } });

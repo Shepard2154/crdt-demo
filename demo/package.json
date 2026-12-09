@@ -1,0 +1,20 @@
+{
+  "name": "crdt-demo-client",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.15.0" },
+  "scripts": {
+    "build": "esbuild client.jsx --bundle --format=esm --minify --define:process.env.NODE_ENV='\"production\"' --outfile=public/client.js",
+    "prestart": "npm run build",
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "@hocuspocus/provider": "4.8.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "yjs": "13.6.33",
+    "zustand": "5.1.0"
+  },
+  "devDependencies": { "esbuild-wasm": "0.28.2" }
+}
