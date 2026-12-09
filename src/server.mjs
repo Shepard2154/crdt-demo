@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -12,7 +12,8 @@ import { actorFields, createLogger, errorFields } from './logging.mjs';
 import { INITIAL_DOCUMENT_URL } from './config.mjs';
 import { createIdentityLookup } from './users.mjs';
 
-const validName = name => /^[a-zA-Z0-9_-]{1,64}$/.test(name);
+import { documentName, validDocumentName as validName } from './document-identity.mjs';
+import { runtimeSecret } from './runtime-secret.mjs';
 const html = new URL('../demo/public/index.html', import.meta.url);
 const javascript = new URL('../demo/public/client.js', import.meta.url);
 const routes = new Set(['/', '/client.js', '/api/session', '/api/export', '/api/history', '/api/version', '/api/restore', '/api/deliver']);
@@ -37,7 +38,7 @@ export function createServer({ port = 1234, address = '127.0.0.1', dataDir = 'da
 
   function documentPath(name) {
     if (!validName(name)) throw new Error('Invalid document name');
-    return resolve(dataDir, name + '.yjs');
+    return resolve(dataDir, (/^[a-zA-Z0-9_-]{1,64}$/.test(name) ? name : 'bucket-' + createHash('sha256').update(name).digest('hex')) + '.yjs');
   }
 
   function readState(path) {
@@ -225,7 +226,11 @@ export function createServer({ port = 1234, address = '127.0.0.1', dataDir = 'da
         } else if (url.pathname.startsWith('/api/')) {
           const sendJson = (status, data) => send(status, 'application/json', JSON.stringify(data));
           const token = request.headers.authorization?.match(/^Bearer (.+)$/i)?.[1];
-          const id = url.searchParams.get('doc') ?? '';
+          let id = url.searchParams.get('doc') ?? '';
+          if (url.searchParams.has('bucket') || url.searchParams.has('key')) {
+            try { id = documentName(url.searchParams.get('bucket'), url.searchParams.get('key')); }
+            catch { id = ''; }
+          }
           const authenticated = await identity(token);
           const actor = validName(id) ? await documentActor(authenticated, id) : authenticated;
           Object.assign(fields, actorFields(actor));
@@ -327,7 +332,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   let postgres;
   try {
     const auth = {
-      accessTokenSecret: process.env.ACCESS_TOKEN_SECRET,
+      accessTokenSecret: runtimeSecret(),
     };
     const identity = createIdentityLookup(auth);
     postgres = process.env.DATABASE_URL ? await connectPostgres({

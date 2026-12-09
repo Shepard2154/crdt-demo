@@ -8,15 +8,23 @@
 
 ## Включение отправки в SigNoz
 
-Журнал пишется строками JSON в stdout сразу. Для отправки тех же событий по OTLP/HTTP скопируйте `signoz.env.example` в `signoz.env` и задайте адрес коллектора. Для SigNoz в локальной сети укажите адрес его OTLP HTTP-порта, обычно `4318`, с путём `/v1/logs`. Для SigNoz Cloud используйте выданный HTTPS endpoint и заголовок `signoz-ingestion-key`. Ключ остаётся в конфигурации Node.js.
+Журнал всегда пишется строками JSON в stdout. Все параметры локального корпоративного SigNoz находятся в `environment` сервиса `server` в `compose.yaml`; отдельный env-файл не нужен.
 
-```sh
-export DATABASE_URL='postgresql://crdt_user:password@127.0.0.1:5432/crdt_demo'
-# ACCESS_TOKEN_SECRET заполнен в postgres.env
-node --env-file=postgres.env --env-file=signoz.env src/server.mjs
+```yaml
+SIGNOZ_ENABLED: "false"
+OTEL_SERVICE_NAME: hocuspocus-postgres
+OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: http://signoz-otel-collector:4318/v1/logs
+OTEL_EXPORTER_OTLP_LOGS_TIMEOUT: "3000"
+SIGNOZ_LOGIN: ""
+SIGNOZ_PASSWORD: ""
+LOG_LEVEL: INFO
 ```
 
-Экспортёр отправляет Protobuf партиями в фоне. Без переменных OTLP приложение пишет только в stdout и не устанавливает внешних соединений для телеметрии. Если экспортёр не может доставить пакет, в stdout появляется `otlp.export_failed`. При недоступном коллекторе очереди экспорта ограничены, а история версий остаётся в PostgreSQL. По завершении сервер просит экспортёр отправить оставшиеся записи. Для подробных событий синхронизации и раздачи файлов установите `LOG_LEVEL=DEBUG`.
+Для отправки установите `SIGNOZ_ENABLED: "true"` и адрес вашего корпоративного OTLP/HTTP endpoint с путём `/v1/logs`. Имя `signoz-otel-collector` — пример: замените его DNS-именем/IP, доступным из контейнера; `localhost` внутри контейнера указывает на само приложение. Затем выполните обычную команду `docker compose up --build`.
+
+`SIGNOZ_LOGIN` и `SIGNOZ_PASSWORD` передаются как HTTP Basic Auth. Это реквизиты OTLP collector/reverse proxy, а не аккаунта веб-интерфейса SigNoz. Если аутентификации на приёмнике нет, оставьте оба поля пустыми. Если она включена, заполните оба поля; логин не должен содержать двоеточие. При передаче реквизитов указывайте HTTPS endpoint корпоративного прокси. Self-hosted SigNoz не требует облачного ingestion key; аутентификация настраивается на proxy/ingress: [документация SigNoz](https://signoz.io/docs/ingestion/self-hosted/overview/).
+
+При `SIGNOZ_ENABLED: "false"` экспортёр не создаётся, даже если endpoint и реквизиты заполнены; stdout продолжает работать. Экспортёр отправляет Protobuf партиями в фоне. Если пакет не доставлен, в stdout появляется `otlp.export_failed` без реквизитов и содержимого ошибки. Очередь экспорта ограничена, а история версий остаётся в PostgreSQL. По завершении сервер отправляет оставшиеся записи. Для подробных событий синхронизации установите `LOG_LEVEL: DEBUG`.
 
 Подключён `@hocuspocus/extension-logger`: при `LOG_LEVEL=DEBUG` события нового подключения, WebSocket upgrade и изменения документа записываются как `hocuspocus.log` с полем `message` через тот же JSON/OTLP-логгер. Дубли событий загрузки, отключения и остановки отключены. Стандартные HTTP-сообщения с полным URL и события `onStoreDocument` отключены; успешное сохранение подтверждается нашими событиями записи в хранилище.
 

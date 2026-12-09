@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import pg from 'pg';
+import { initialDocumentURL, validDocumentName } from './document-identity.mjs';
 import * as Y from 'yjs';
 
 import { actorFields, createLogger, errorFields } from './logging.mjs';
@@ -186,7 +187,7 @@ export async function connectPostgres({
 
     // Вызывать только из доверенной серверной логики назначения прав.
     async setDocumentRestorers(documentId, usernames) {
-      if (typeof documentId !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(documentId) ||
+      if (!validDocumentName(documentId) ||
           !Array.isArray(usernames) || usernames.some(name => typeof name !== 'string' ||
             !name.trim() || name !== name.trim() || name.length > 128 || /[\u0000-\u001f\u007f]/.test(name))) {
         throw new Error('Invalid document restorers');
@@ -205,7 +206,7 @@ export async function connectPostgres({
       if (!row) {
         // Инициализация только на сервере, до первого sync; Hocuspocus объединяет конкурентные загрузки комнаты.
         if (!head && initialDocumentUrl) {
-          const url = initialDocumentUrl.replace('{id}', encodeURIComponent(document.name));
+          const url = initialDocumentURL(initialDocumentUrl, document.name);
           const response = await fetch(url, {
             headers: initialDocumentToken ? { Authorization: 'Bearer ' + initialDocumentToken } : {},
             signal: AbortSignal.timeout(initialTimeoutMs),

@@ -3,17 +3,12 @@
 Актуальная конфигурация приведена в [README](../README.md).
 
 ```sh
-npm ci --cache ./.npm-cache --no-audit --no-fund
-npm run build
-cp postgres.env.example postgres.env
-# Заполнить пароль БД и ключ ACCESS_TOKEN_SECRET.
-# Заменить TODO с URL предзагрузки в src/config.mjs.
-docker compose --env-file postgres.env up -d --build
+docker compose up --build
 ```
 
-Compose запускает сервер и одну PostgreSQL. База доступна серверу по внутренней сети, данные сохраняются в томе `pgdata`. Пароль применяется при создании пустого тома.
+Compose запускает сервер и одну PostgreSQL. База доступна серверу по внутренней сети, данные сохраняются в томе `pgdata`. Роль и пароль восстанавливаются также в существующем томе; данные не удаляются.
 
-Для подключения без Compose укажите адрес своей PostgreSQL в `DATABASE_URL` и выполните `node --env-file=postgres.env src/server.mjs`. Приложение применяет `src/schema.sql` автоматически; пользователь БД должен иметь права на создание и изменение таблиц.
+Для подключения без Compose укажите адрес своей PostgreSQL в `DATABASE_URL` и выполните `node src/server.mjs`. Приложение применяет `src/schema.sql` автоматически; пользователь БД должен иметь права на создание и изменение таблиц.
 
 `crdt_documents` хранит актуальное состояние Yjs, `crdt_document_versions` — историю с debounce. Проверенные JSON-снимки сохраняются в `crdt_verified_documents` и остаются после удаления рабочего документа по сроку хранения. Поля `actor_id` и `actor_name` заполняются из `username` проверенного accessToken.
 

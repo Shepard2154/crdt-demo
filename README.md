@@ -1,19 +1,18 @@
 # Сервер синхронизации JSON-документов
 
-Сервер использует Hocuspocus на `ws://host:1234/hocuspocus` для синхронизации Y.Doc с сохранением в PostgreSQL. Демоклиент находится на `http://host:1234/?doc=demo`.
+Сервер использует Hocuspocus на `ws://host:1234/hocuspocus` для синхронизации Y.Doc с сохранением в PostgreSQL. Демоклиент находится на `http://host:1234/?bucket=demo&key=demo.json`.
 
 ## Развёртывание через Docker Compose
 
 ```sh
-npm ci --cache ./.npm-cache --no-audit --no-fund
-npm run build
-cp postgres.env.example postgres.env
-# Заполнить POSTGRES_PASSWORD и ACCESS_TOKEN_SECRET.
-# Заменить TODO с адресом исходных документов в src/config.mjs.
-docker compose --env-file postgres.env up -d --build
+docker compose up --build
 ```
 
-Compose поднимает сервер и PostgreSQL. Рабочие документы, история и архив проверенных JSON хранятся в этой базе. PostgreSQL доступен внутри сети Compose, наружу открыт порт приложения.
+Compose сам устанавливает зависимости и собирает клиент. Node.js на хосте, `.env`, `postgres.env` и `--env-file` не нужны. Порт приложения — `1234`; PostgreSQL наружу не опубликован. Настройки заданы непосредственно в `compose.yaml`. `DATABASE_URL` нужен приложению для подключения, `POSTGRES_PASSWORD` — образу PostgreSQL для создания роли: это разные потребители одного пароля.
+
+Существующий том `pgdata` сохраняется. Перед запуском PostgreSQL скрипт восстанавливает отсутствующую роль `crdt_user` и устанавливает пароль из конфигурации. Это исправляет старые тома, к которым `POSTGRES_USER` уже не применяется. Скрипт не удаляет таблицы и отказывается менять кластер с `postmaster.pid`. При изменении пароля согласуйте URL, POSTGRES_PASSWORD, healthcheck и `docker/postgres-entrypoint.sh`. Не используйте `down -v` для обновления.
+
+JWT-ключ автоматически создаётся в `/app/runtime/access-token-secret` и сохраняется в томе `runtime`. Передайте этот ключ вашему сервису авторизации по защищённому каналу либо запишите существующий общий ключ в этот файл (не менее 32 байт). При необходимости можно явно задать `ACCESS_TOKEN_SECRET` в `environment` сервера. Это настройка интеграции с авторизацией, а не обязательный шаг для запуска контейнеров. Адрес сервиса исходных JSON задаётся в `src/config.mjs`; `backend:8080` нужно заменить адресом вашего backend.
 
 ## Аутентификация
 
@@ -52,8 +51,7 @@ HTTP API принимает `Authorization: Bearer <accessToken>`. В Hocuspocus
 
 | Переменная | По умолчанию | Назначение |
 | --- | --- | --- |
-| `SERVER_PORT` | `1234` | Внешний HTTP/WebSocket порт Compose |
-| `ACCESS_TOKEN_SECRET` | обязательно | Общий ключ подписи HS256 |
+| `ACCESS_TOKEN_SECRET` | ключ из тома `runtime` | Общий ключ подписи HS256; явное значение переопределяет файл |
 | `VERSION_DEBOUNCE_MS` | `30000` | Окно объединения правок в одну версию, миллисекунды |
 | `DOCUMENT_RETENTION_DAYS` | `5` | Срок жизни документа с первого создания, дни |
 | `INITIAL_DOCUMENT_TIMEOUT_MS` | `15000` | Таймаут предзаполнения |
@@ -65,7 +63,9 @@ HTTP API принимает `Authorization: Bearer <accessToken>`. В Hocuspocus
 
 ## Вложенный JSON и начальная загрузка
 
-URL предзагрузки вшит в `src/config.mjs`: `http://backend:8080/documents/{id}`. Рядом оставлен `TODO` для замены адреса. Переменная окружения URL не используется. GET по этому URL должен вернуть JSON-объект с любыми вложенными объектами, массивами, строками, числами, boolean и null. Сервер один раз загружает его **до первого sync** и преобразует в `Y.Map('root')` с вложенными Y.Map/Y.Array. Повторное подключение и рестарт читают PostgreSQL, не запускают загрузку заново. Ошибка/таймаут исходного сервиса отклоняют загрузку комнаты: пустой документ вместо исходных данных не создаётся.
+Идентификатор нового документа — пара `bucket` и `key`. Имя комнаты Hocuspocus и ключ БД — каноническая строка `new URLSearchParams({ bucket, key }).toString()` в этом порядке. Её же передавайте в `setDocumentRestorers`. HTTP API поддерживает `?bucket=...&key=...` вместо `?doc=...`; значения кодируйте через URLSearchParams. Клиент открывается по `/?bucket=...&key=...`. Старые имена комнат доступны для сохранённых данных, но не подходят для предзагрузки. Разные bucket с одинаковым key — разные документы.
+
+URL предзагрузки вшит в `src/config.mjs`: `http://backend:8080/documents?bucket={bucket}&key={key}`. Замените адрес на ваш backend. Переменная окружения URL не используется. GET по этому URL должен вернуть JSON-объект с любыми вложенными объектами, массивами, строками, числами, boolean и null. Сервер один раз загружает его **до первого sync** и преобразует в `Y.Map('root')` с вложенными Y.Map/Y.Array. Повторное подключение и рестарт читают PostgreSQL, не запускают загрузку заново. Ошибка/таймаут исходного сервиса отклоняют загрузку комнаты: пустой документ вместо исходных данных не создаётся.
 
 Клиенты должны начинать с пустого Y.Doc и ждать начальной синхронизации. Не заполняйте независимо каждый клиент одинаковым JSON: независимые CRDT-операции могут дублировать элементы массивов. Уже существующий клиентский Y.Doc может синхронизировать своё состояние как обычно; в таком сценарии не включайте второе независимое предзаполнение тех же данных на сервере.
 
@@ -104,7 +104,7 @@ import { HocuspocusProvider } from '@hocuspocus/provider';
 
 const provider = new HocuspocusProvider({
   url: 'ws://server:1234/hocuspocus',
-  name: documentId,
+  name: new URLSearchParams({ bucket, key }).toString(),
   document: ydoc,
   token: accessToken,
 });
@@ -120,7 +120,7 @@ const provider = new HocuspocusProvider({
 
 ## Логи и поиск версии в БД
 
-`docker compose --env-file postgres.env logs -f server` выводит JSON. У событий сохранения и проверки есть `actor_id`, `actor_name`, `document_id`, `version_id`; сохранение и проверка также содержат `revision`. `version_id` — первичный ключ PostgreSQL `crdt_document_versions.id` и архивной таблицы `crdt_verified_documents.version_id`. Для окна с правками нескольких участников автор версии — последний изменявший участник. AccessToken, ключ подписи, пароли и содержимое документа не логируются. До первой версии (и для промежуточных изменений окна) ID новой версии ещё отсутствует; событие `document.version_saved` содержит окончательный ID.
+`docker compose logs -f server` выводит JSON. У событий сохранения и проверки есть `actor_id`, `actor_name`, `document_id`, `version_id`; сохранение и проверка также содержат `revision`. `version_id` — первичный ключ PostgreSQL `crdt_document_versions.id` и архивной таблицы `crdt_verified_documents.version_id`. Для окна с правками нескольких участников автор версии — последний изменявший участник. AccessToken, ключ подписи, пароли и содержимое документа не логируются. До первой версии (и для промежуточных изменений окна) ID новой версии ещё отсутствует; событие `document.version_saved` содержит окончательный ID.
 
 При `LOG_LEVEL=DEBUG` расширение `@hocuspocus/extension-logger` добавляет события подключений, WebSocket upgrade и изменений документа как `hocuspocus.log` в общий JSON/OTLP-поток. Подробнее — [логирование](docs/logging.md).
 
@@ -131,7 +131,7 @@ SELECT version_id, revision, actor_name, verified_at, payload
 FROM crdt_verified_documents WHERE version_id = 123;
 ```
 
-Дополнительная настройка OTLP описана в [docs/logging.md](docs/logging.md). Для запуска напрямую задайте переменные окружения (включая `DATABASE_URL`) и выполните `node src/server.mjs`; `HOST=0.0.0.0` открывает сетевой интерфейс.
+Отправка в корпоративный SigNoz включается через `SIGNOZ_ENABLED: "true"` в `compose.yaml`; там же заданы OTLP endpoint, `SIGNOZ_LOGIN` и `SIGNOZ_PASSWORD` для Basic Auth приёмника. По умолчанию отправка выключена, stdout работает всегда. Отдельный `signoz.env` не используется. Дополнительная настройка OTLP описана в [docs/logging.md](docs/logging.md). Для запуска напрямую задайте переменные окружения (включая `DATABASE_URL`) и выполните `node src/server.mjs`; `HOST=0.0.0.0` открывает сетевой интерфейс.
 
 ## Зависимости
 
@@ -151,7 +151,7 @@ npm ci --offline --cache ./.npm-cache --include=dev --include=optional --include
 npm run build
 ```
 
-Dockerfile использует подготовленный `node_modules` и собранный `demo/public/client.js`. Базовые образы Node.js и PostgreSQL должны быть доступны Docker отдельно. Старый скрипт `build-offline.mjs` и прежние архивы удалены.
+Dockerfile выполняет `npm ci` и `npm run build` самостоятельно; при сборке нужен доступ к npm registry. Базовые образы Node.js и PostgreSQL должны быть доступны Docker отдельно. Старый скрипт `build-offline.mjs` и прежние архивы удалены.
 
 ## Проверки
 

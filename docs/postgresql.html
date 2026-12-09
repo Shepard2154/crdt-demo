@@ -240,20 +240,15 @@
 <h1 id="hocuspocus-и-postgresql">Hocuspocus и PostgreSQL</h1>
 <p>Актуальная конфигурация приведена в <a
 href="../README.md">README</a>.</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">npm</span> ci <span class="at">--cache</span> ./.npm-cache <span class="at">--no-audit</span> <span class="at">--no-fund</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">npm</span> run build</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">cp</span> postgres.env.example postgres.env</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Заполнить пароль БД и ключ ACCESS_TOKEN_SECRET.</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Заменить </span><span class="al">TODO</span><span class="co"> с URL предзагрузки в src/config.mjs.</span></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> compose <span class="at">--env-file</span> postgres.env up <span class="at">-d</span> <span class="at">--build</span></span></code></pre></div>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> compose up <span class="at">--build</span></span></code></pre></div>
 <p>Compose запускает сервер и одну PostgreSQL. База доступна серверу по
-внутренней сети, данные сохраняются в томе <code>pgdata</code>. Пароль
-применяется при создании пустого тома.</p>
+внутренней сети, данные сохраняются в томе <code>pgdata</code>. Роль и
+пароль восстанавливаются также в существующем томе; данные не
+удаляются.</p>
 <p>Для подключения без Compose укажите адрес своей PostgreSQL в
-<code>DATABASE_URL</code> и выполните
-<code>node --env-file=postgres.env src/server.mjs</code>. Приложение
-применяет <code>src/schema.sql</code> автоматически; пользователь БД должен
-иметь права на создание и изменение таблиц.</p>
+<code>DATABASE_URL</code> и выполните <code>node src/server.mjs</code>.
+Приложение применяет <code>src/schema.sql</code> автоматически;
+пользователь БД должен иметь права на создание и изменение таблиц.</p>
 <p><code>crdt_documents</code> хранит актуальное состояние Yjs,
 <code>crdt_document_versions</code> — историю с debounce. Проверенные
 JSON-снимки сохраняются в <code>crdt_verified_documents</code> и
@@ -264,10 +259,12 @@ JSON-снимки сохраняются в <code>crdt_verified_documents</code>
 используйте отдельную базу:</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">npm</span> test</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="va">TEST_DATABASE_URL</span><span class="op">=</span>postgresql://user:password@127.0.0.1:5432/crdt_test <span class="ex">npm</span> run test:postgres</span></code></pre></div>
-<p>Для подготовки отдельных <code>.tgz</code> и загрузки в Nexus используйте
-<a href="https://github.com/Shepard2154/npm-tgz-nexus-uploader#подготовка-архивов-зависимостей">npm-tgz-nexus-uploader</a>.
+<p>Для подготовки отдельных <code>.tgz</code> и загрузки в Nexus
+используйте <a
+href="https://github.com/Shepard2154/npm-tgz-nexus-uploader#подготовка-архивов-зависимостей">npm-tgz-nexus-uploader</a>.
 Для установки без сети перенесите актуальные <code>package.json</code>,
-<code>package-lock.json</code> и заполненный <code>.npm-cache</code>, затем выполните
+<code>package-lock.json</code> и заполненный <code>.npm-cache</code>,
+затем выполните
 <code>npm ci --offline --cache ./.npm-cache --include=dev --include=optional --include=peer --no-audit --no-fund</code>.</p>
 </body>
 </html>

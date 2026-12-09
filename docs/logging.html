@@ -244,31 +244,54 @@ href="hocuspocus/index.html">Документация Hocuspocus</a></p>
 <p>Сервер проверяет подпись accessToken (JWT HS256), полученного
 фронтендом от сервиса авторизации. Поле <code>username</code> становится
 ID и именем автора версии. Общий ключ задаётся через
-<code>ACCESS_TOKEN_SECRET</code>; права на документ определяются динамически
-через <code>resolveRole</code> или таблицу PostgreSQL
+<code>ACCESS_TOKEN_SECRET</code>; права на документ определяются
+динамически через <code>resolveRole</code> или таблицу PostgreSQL
 <code>crdt_document_restorers</code>. Роль из JWT не используется.
 Подробности — в <a href="../README.md">README</a>.</p>
 <h2 id="включение-отправки-в-signoz">Включение отправки в SigNoz</h2>
-<p>Журнал пишется строками JSON в stdout сразу. Для отправки тех же
-событий по OTLP/HTTP скопируйте <code>signoz.env.example</code> в
-<code>signoz.env</code> и задайте адрес коллектора. Для SigNoz в
-локальной сети укажите адрес его OTLP HTTP-порта, обычно
-<code>4318</code>, с путём <code>/v1/logs</code>. Для SigNoz Cloud
-используйте выданный HTTPS endpoint и заголовок
-<code>signoz-ingestion-key</code>. Ключ остаётся в конфигурации
-Node.js.</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">DATABASE_URL</span><span class="op">=</span><span class="st">&#39;postgresql://crdt_user:password@127.0.0.1:5432/crdt_demo&#39;</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co"># ACCESS_TOKEN_SECRET заполнен в postgres.env</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">node</span> <span class="at">--env-file</span><span class="op">=</span>postgres.env <span class="at">--env-file</span><span class="op">=</span>signoz.env src/server.mjs</span></code></pre></div>
-<p>Экспортёр отправляет Protobuf партиями в фоне. Без переменных OTLP
-приложение пишет только в stdout и не устанавливает внешних соединений
-для телеметрии. Если экспортёр не может доставить пакет, в stdout
-появляется <code>otlp.export_failed</code>. При недоступном коллекторе
-очереди экспорта ограничены, а история версий остаётся в PostgreSQL. По
-завершении сервер просит экспортёр отправить оставшиеся записи. Для
-подробных событий синхронизации и раздачи файлов установите
-<code>LOG_LEVEL=DEBUG</code>.</p>
-<p>Подключён <code>@hocuspocus/extension-logger</code>: при <code>LOG_LEVEL=DEBUG</code> события нового подключения, WebSocket upgrade и изменения документа записываются как <code>hocuspocus.log</code> с полем <code>message</code> через тот же JSON/OTLP-логгер. Дубли событий загрузки, отключения и остановки отключены. Стандартные HTTP-сообщения с полным URL и события <code>onStoreDocument</code> отключены; успешное сохранение подтверждается нашими событиями записи в хранилище.</p>
+<p>Журнал всегда пишется строками JSON в stdout. Все параметры
+локального корпоративного SigNoz находятся в <code>environment</code>
+сервиса <code>server</code> в <code>compose.yaml</code>; отдельный
+env-файл не нужен.</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">SIGNOZ_ENABLED</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;false&quot;</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">OTEL_SERVICE_NAME</span><span class="kw">:</span><span class="at"> hocuspocus-postgres</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">OTEL_EXPORTER_OTLP_LOGS_ENDPOINT</span><span class="kw">:</span><span class="at"> http://signoz-otel-collector:4318/v1/logs</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">OTEL_EXPORTER_OTLP_LOGS_TIMEOUT</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;3000&quot;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">SIGNOZ_LOGIN</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;&quot;</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">SIGNOZ_PASSWORD</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;&quot;</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="fu">LOG_LEVEL</span><span class="kw">:</span><span class="at"> INFO</span></span></code></pre></div>
+<p>Для отправки установите <code>SIGNOZ_ENABLED: "true"</code> и адрес
+вашего корпоративного OTLP/HTTP endpoint с путём <code>/v1/logs</code>.
+Имя <code>signoz-otel-collector</code> — пример: замените его
+DNS-именем/IP, доступным из контейнера; <code>localhost</code> внутри
+контейнера указывает на само приложение. Затем выполните обычную команду
+<code>docker compose up --build</code>.</p>
+<p><code>SIGNOZ_LOGIN</code> и <code>SIGNOZ_PASSWORD</code> передаются
+как HTTP Basic Auth. Это реквизиты OTLP collector/reverse proxy, а не
+аккаунта веб-интерфейса SigNoz. Если аутентификации на приёмнике нет,
+оставьте оба поля пустыми. Если она включена, заполните оба поля; логин
+не должен содержать двоеточие. При передаче реквизитов указывайте HTTPS
+endpoint корпоративного прокси. Self-hosted SigNoz не требует облачного
+ingestion key; аутентификация настраивается на proxy/ingress: <a
+href="https://signoz.io/docs/ingestion/self-hosted/overview/">документация
+SigNoz</a>.</p>
+<p>При <code>SIGNOZ_ENABLED: "false"</code> экспортёр не создаётся, даже
+если endpoint и реквизиты заполнены; stdout продолжает работать.
+Экспортёр отправляет Protobuf партиями в фоне. Если пакет не доставлен,
+в stdout появляется <code>otlp.export_failed</code> без реквизитов и
+содержимого ошибки. Очередь экспорта ограничена, а история версий
+остаётся в PostgreSQL. По завершении сервер отправляет оставшиеся
+записи. Для подробных событий синхронизации установите
+<code>LOG_LEVEL: DEBUG</code>.</p>
+<p>Подключён <code>@hocuspocus/extension-logger</code>: при
+<code>LOG_LEVEL=DEBUG</code> события нового подключения, WebSocket
+upgrade и изменения документа записываются как
+<code>hocuspocus.log</code> с полем <code>message</code> через тот же
+JSON/OTLP-логгер. Дубли событий загрузки, отключения и остановки
+отключены. Стандартные HTTP-сообщения с полным URL и события
+<code>onStoreDocument</code> отключены; успешное сохранение
+подтверждается нашими событиями записи в хранилище.</p>
 <p>В разделе Logs в SigNoz найдите сервис
 <code>hocuspocus-postgres</code> или имя из
 <code>OTEL_SERVICE_NAME</code>. Имя события передаётся как тело
@@ -336,10 +359,10 @@ SigNoz. Для переноса без интернета образ или ус
 <h2 id="код">Код</h2>
 <ul>
 <li><code>src/logging.mjs</code> — формат событий и экспорт OTLP.</li>
-<li><code>src/users.mjs</code> — проверка подписи accessToken и извлечение
-username и роли.</li>
-<li><code>src/server.mjs</code> — получение ID запроса, HTTP-ответы, хуки
-WebSocket и поля контекста.</li>
+<li><code>src/users.mjs</code> — проверка подписи accessToken и
+извлечение username и роли.</li>
+<li><code>src/server.mjs</code> — получение ID запроса, HTTP-ответы,
+хуки WebSocket и поля контекста.</li>
 <li><code>src/postgres.mjs</code> — запись версии с автором, очереди и
 привязка отката к <code>request_id</code>.</li>
 <li><code>src/schema.sql</code> — миграция и номера версий.</li>

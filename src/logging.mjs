@@ -16,9 +16,20 @@ export function createLogger({
 } = {}) {
   let provider;
   let otel;
-  if (process.env.OTEL_EXPORTER_OTLP_LOGS_ENDPOINT || process.env.OTEL_EXPORTER_OTLP_ENDPOINT) {
-    // Эндпоинт, заголовки и таймаут читает официальный OTLP/HTTP экспортёр.
-    const exporter = new OTLPLogExporter();
+  const enabled = process.env.SIGNOZ_ENABLED ?? 'false';
+  if (!['true', 'false'].includes(enabled)) throw new Error('SIGNOZ_ENABLED must be true or false');
+  if (enabled === 'true') {
+    if (!process.env.OTEL_EXPORTER_OTLP_LOGS_ENDPOINT && !process.env.OTEL_EXPORTER_OTLP_ENDPOINT) {
+      throw new Error('Configure the SigNoz OTLP endpoint');
+    }
+    const login = process.env.SIGNOZ_LOGIN ?? '';
+    const password = process.env.SIGNOZ_PASSWORD ?? '';
+    if (Boolean(login) !== Boolean(password) || login.includes(':')) {
+      throw new Error('Configure both SIGNOZ_LOGIN and SIGNOZ_PASSWORD; login cannot contain a colon');
+    }
+    // Credentials belong to the OTLP proxy/collector, not the SigNoz UI.
+    const headers = login ? { Authorization: 'Basic ' + Buffer.from(login + ':' + password).toString('base64') } : undefined;
+    const exporter = new OTLPLogExporter({ headers });
     const observedExporter = {
       export(records, callback) {
         exporter.export(records, result => {

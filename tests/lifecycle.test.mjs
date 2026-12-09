@@ -26,10 +26,13 @@ test('delayed prefill, Hocuspocus synchronization, batched versions, durable pen
   const audit = [];
   const logger = createLogger({ write: record => audit.push(record) });
   const db = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL });
-  const id = 'life-' + randomUUID();
+  const key = 'folder/Документ & ' + randomUUID() + '.json';
+  const id = new URLSearchParams({ bucket: 'test-bucket', key }).toString();
   const initial = { title: 'Вложенный JSON', groups: [{ users: [{ name: 'Иван', flags: [true, null] }] }], count: 0 };
   let fetches = 0;
   const upstream = httpServer(async (_request, response) => {
+    assert.equal(new URL(_request.url, 'http://localhost').searchParams.get('bucket'), 'test-bucket');
+    assert.equal(new URL(_request.url, 'http://localhost').searchParams.get('key'), key);
     fetches++;
     await delay(160);
     response.setHeader('content-type', 'application/json');
@@ -43,7 +46,7 @@ test('delayed prefill, Hocuspocus synchronization, batched versions, durable pen
     editorAccessToken: signAccessToken({ username: 'editor' }),
     restorerAccessToken: signAccessToken({ username: 'reviewer' }),
     versionDebounceMs: 300, maintenanceMs: 25,
-    initialDocumentUrl: 'http://127.0.0.1:' + upstream.address().port + '/{id}',
+    initialDocumentUrl: 'http://127.0.0.1:' + upstream.address().port + '/?bucket={bucket}&key={key}',
   };
   let server;
   const clients = [];

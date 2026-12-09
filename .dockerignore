@@ -11,3 +11,8 @@ config/users.json
 tests
 
 npm-tarballs
+
+.git
+runtime
+
+node_modules

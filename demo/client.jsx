@@ -3,8 +3,13 @@ import { createRoot } from 'react-dom/client';
 import { useStore } from 'zustand';
 import { createDocumentStore, syncStatus } from './store.mjs';
 
+import { documentName } from '../src/document-identity.mjs';
+
+const params = new URLSearchParams(location.search);
 const store = createDocumentStore({
-  documentId: new URLSearchParams(location.search).get('doc') ?? 'demo',
+  documentId: params.has('bucket') || params.has('key')
+    ? documentName(params.get('bucket'), params.get('key'))
+    : params.get('doc') ?? documentName('demo', 'demo.json'),
   websocketUrl: (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/hocuspocus',
 });
 
