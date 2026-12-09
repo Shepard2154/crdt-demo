@@ -1,26 +1,13 @@
-# Отдельный demo-клиент
+# Demo через nginx
 
-Эту папку можно скопировать и запускать отдельно от исходников сервера синхронизации. Здесь собственные package.json, package-lock.json, Dockerfile и Compose. Сервер синхронизации не содержит demo и не запускает его.
-
-## Docker
-
-Из этой папки:
+Запускается вместе с сервером и PostgreSQL из корня репозитория:
 
 ```sh
 docker compose up --build
 ```
 
-Откройте http://localhost:3000/?bucket=demo&key=demo.json.
+Откройте http://localhost:3000/?bucket=demo&key=demo.json. Вход и токен не нужны; все операторы могут редактировать, восстанавливать версии и доставлять документы.
 
-В `compose.yaml` задайте `SYNC_SERVER_URL` — HTTP(S) адрес отдельного сервера синхронизации, без пути. По умолчанию это `http://host.docker.internal:1234` (сервер, опубликованный на Docker-хосте). Для удалённого сервера укажите его DNS-имя или IP. Demo запускается даже без backend; синхронизация требует доступного backend и его сервиса исходных JSON.
+Dockerfile собирает React/Zustand-клиент, затем копирует его в nginx. `nginx.conf` раздаёт статику и проксирует `/api/` и WebSocket `/hocuspocus` к `server:1234`. Отдельного Node.js-сервера demo и отдельного Compose нет.
 
-## Node.js
-
-```sh
-npm ci
-npm start
-```
-
-`npm start` сам собирает React-клиент и запускает demo на порту 3000. По умолчанию Node.js-версия подключается к `http://127.0.0.1:1234`; переопределение: `SYNC_SERVER_URL=http://sync-host:1234 npm start`. Можно отдельно выполнить `npm run build` и `node server.mjs`.
-
-Demo раздаёт только интерфейс и проксирует `/api/*` и WebSocket `/hocuspocus` к заданному серверу. JWT передаётся без изменения; токен остаётся в памяти вкладки. Demo не выпускает токены и не хранит документы. UI, API и WebSocket имеют один origin браузера — настройка CORS не требуется.
+Для разработки bundle можно собрать командами `npm ci` и `npm run build` из этой папки. Для работы синхронизации нужен сервер и доступный ему сервис исходных JSON, заданный в `src/config.mjs`.

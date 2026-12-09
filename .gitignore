@@ -16,3 +16,5 @@ npm-tarballs/
 .DS_Store
 
 runtime/
+
+demo/public/client.js

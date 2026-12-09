@@ -11,7 +11,6 @@ import { connectPostgres } from '../src/postgres.mjs';
 import { createServer } from '../src/server.mjs';
 import { createLogger } from '../src/logging.mjs';
 import { documentJSON } from '../src/document-json.mjs';
-import { accessTokenSecret, signAccessToken } from './auth-fixture.mjs';
 
 async function waitFor(condition, message) {
   const end = Date.now() + 6000;
@@ -42,9 +41,7 @@ test('delayed prefill, Hocuspocus synchronization, batched versions, durable pen
   await once(upstream, 'listening');
   const settings = {
     connectionString: process.env.TEST_DATABASE_URL,
-    accessTokenSecret, logger,
-    editorAccessToken: signAccessToken({ username: 'editor' }),
-    restorerAccessToken: signAccessToken({ username: 'reviewer' }),
+    logger,
     versionDebounceMs: 300, maintenanceMs: 25,
     initialDocumentUrl: 'http://127.0.0.1:' + upstream.address().port + '/?bucket={bucket}&key={key}',
   };
@@ -53,20 +50,19 @@ test('delayed prefill, Hocuspocus synchronization, batched versions, durable pen
   async function start() {
     // Tests use separate databases: advisory lock is intentionally exclusive.
     const postgres = await connectPostgres(settings);
-    await postgres.setDocumentRestorers(id, ['reviewer']);
     server = createServer({ postgres, logger, port: 0 });
     await server.listen();
   }
   function base() { return 'http://127.0.0.1:' + server.httpServer.address().port; }
   function connect() {
     const document = new Y.Doc();
-    const provider = new HocuspocusProvider({ url: base().replace('http:', 'ws:') + '/hocuspocus', name: id, document, token: settings.editorAccessToken });
+    const provider = new HocuspocusProvider({ url: base().replace('http:', 'ws:') + '/hocuspocus', name: id, document });
     clients.push(() => { provider.destroy(); document.destroy(); });
     return { document, provider };
   }
-  async function api(path, params = {}, token = settings.restorerAccessToken) {
+  async function api(path, params = {}) {
     const response = await fetch(base() + '/api/' + path + '?' + new URLSearchParams({ doc: id, ...params }), {
-      method: path === 'deliver' || path === 'export' ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + token },
+      method: path === 'deliver' || path === 'export' ? 'POST' : 'GET',
     });
     return { status: response.status, body: await response.json() };
   }
@@ -104,7 +100,6 @@ test('delayed prefill, Hocuspocus synchronization, batched versions, durable pen
     assert.equal(documentJSON(reopened.document).groups[0].users[0].name, 'Мария');
     await waitFor(async () => (await history()).versions.length === 2, 'pending version lost on restart');
     const head = (await history()).head;
-    assert.equal((await api('deliver', { version: head, head }, settings.editorAccessToken)).status, 403);
     assert.equal((await api('deliver', { version: head, head })).status, 200);
     assert.equal((await api('deliver', { version: head, head })).status, 200);
     assert.equal((await history()).versions[0].status, 'verified');
@@ -121,7 +116,7 @@ test('delayed prefill, Hocuspocus synchronization, batched versions, durable pen
     assert.equal(archived.payload.count, 2);
     assert.equal(archived.payload.groups[0].users[0].name, 'Мария');
     const log = audit.find(event => event.event === 'document.verified');
-    assert.equal(log.actor_name, 'reviewer');
+    assert.equal(log.actor_name, 'Оператор');
     assert.equal(log.version_id, head);
   } finally {
     for (const close of clients) close();
@@ -147,7 +142,7 @@ test('upgrade migrates old delivery queue into permanent PostgreSQL archive', as
     const payload = { nested: [{ value: null, name: 'Проверено' }] };
     await db.query('INSERT INTO crdt_delivery_outbox(version_id,document_name,payload,actor_id,actor_name) VALUES($1,$2,$3,$4,$5)',
       [version.id, name, JSON.stringify(payload), 'reviewer', 'Проверяющий']);
-    store = await connectPostgres({ connectionString: process.env.TEST_DATABASE_URL, accessTokenSecret, logger: createLogger({ write() {} }) });
+    store = await connectPostgres({ connectionString: process.env.TEST_DATABASE_URL, logger: createLogger({ write() {} }) });
     assert.equal((await db.query("SELECT to_regclass('crdt_delivery_outbox') AS name")).rows[0].name, null);
     const archived = (await db.query('SELECT * FROM crdt_verified_documents WHERE version_id=$1', [version.id])).rows[0];
     assert.deepEqual(archived.payload, payload);

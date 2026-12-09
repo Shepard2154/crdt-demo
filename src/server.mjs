@@ -10,29 +10,15 @@ import { connectPostgres, validVersion } from './postgres.mjs';
 import { snapshotJSON } from './document-json.mjs';
 import { actorFields, createLogger, errorFields } from './logging.mjs';
 import { INITIAL_DOCUMENT_URL } from './config.mjs';
-import { createIdentityLookup } from './users.mjs';
 
 import { documentName, validDocumentName as validName } from './document-identity.mjs';
 import { startupError } from './startup-error.mjs';
 const routes = new Set(['/health', '/api/session', '/api/export', '/api/history', '/api/version', '/api/restore', '/api/deliver']);
 
-export function createServer({ port = 1234, address = '127.0.0.1', dataDir = 'data', stopOnSignals = false, postgres, identity = postgres?.identity ?? (() => null), resolveRole = postgres?.resolveRole ?? (() => 'editor'), logger = createLogger() } = {}) {
+export function createServer({ port = 1234, address = '127.0.0.1', dataDir = 'data', stopOnSignals = false, postgres, logger = createLogger() } = {}) {
   if (!postgres) mkdirSync(dataDir, { recursive: true });
 
-  // Идентификация отделена от актуальных прав на конкретный документ.
-  async function documentActor(actor, documentId) {
-    if (!actor) return null;
-    const role = await resolveRole({ documentId, username: actor.id });
-    if (role === null) return null;
-    if (role !== 'editor' && role !== 'restorer') throw new Error('Invalid document role');
-    return { ...actor, role };
-  }
-
-  async function authorizeConnection(context, documentName) {
-    const actor = await documentActor(await context.reauthenticate(), documentName);
-    if (!actor) throw new Error('Access denied');
-    return actor;
-  }
+  const actor = Object.freeze({ id: 'operator', name: 'Оператор' });
 
   function documentPath(name) {
     if (!validName(name)) throw new Error('Invalid document name');
@@ -71,67 +57,10 @@ export function createServer({ port = 1234, address = '127.0.0.1', dataDir = 'da
       }
     },
 
-    async onAuthenticate({ token, documentName, socketId }) {
-      const valid = validName(documentName);
-      const fields = { document_id: valid ? documentName : undefined, connection_id: socketId };
-      const actor = valid ? await documentActor(await identity(token), documentName) : null;
-      if (!valid || !actor) {
-        logger.warn('ws.auth_denied', fields);
-        throw new Error('Access denied');
-      }
-      logger.info('ws.authenticated', { ...fields, ...actorFields(actor) });
-      // Hocuspocus передаст этот контекст в хуки обновления и отключения.
-      // Токен остаётся в замыкании и повторно проверяется для живого соединения.
-      return { actor, reauthenticate: () => identity(token) };
-    },
-
-    async connected({ connection, context, documentName }) {
-      const send = connection.send.bind(connection);
-      const close = connection.close.bind(connection);
-      let stopped = false;
-      let pending = Promise.resolve();
-      let expiryTimer;
-      connection.close = event => {
-        if (stopped) return;
-        stopped = true;
-        clearTimeout(expiryTimer);
-        // Close отправляет служебный кадр через send; данные в очереди отбрасываем.
-        connection.send = send;
-        try { close(event); }
-        finally { connection.send = () => {}; }
-      };
-      const deny = () => connection.close({ code: 4401, reason: 'Access denied' });
-      connection.onClose(() => {
-        stopped = true;
-        clearTimeout(expiryTimer);
-      });
-      // У Hocuspocus нет beforeSend: защищаем общий путь sync/awareness/stateless,
-      // включая рассылки после восстановления через прямое серверное соединение.
-      connection.send = message => {
-        pending = pending.then(async () => {
-          if (stopped) return;
-          await authorizeConnection(context, documentName);
-          if (!stopped) send(message);
-        }).catch(deny);
-      };
-      function expire() {
-        const remaining = context.actor.expiresAt - Date.now();
-        if (remaining <= 0) deny();
-        else {
-          expiryTimer = setTimeout(expire, Math.min(remaining, 2147483647));
-          expiryTimer.unref();
-        }
-      }
-      if (context.actor.expiresAt !== undefined) expire();
-    },
-
-    async beforeHandleMessage({ context, documentName, connection }) {
-      try {
-        context.actor = await authorizeConnection(context, documentName);
-      } catch (error) {
-        connection.close({ code: 4401, reason: 'Access denied' });
-        throw error;
-      }
+    async onConnect({ documentName, socketId }) {
+      if (!validName(documentName)) throw new Error('Invalid document name');
+      logger.info('ws.connected', { document_id: documentName, connection_id: socketId });
+      return { actor };
     },
 
     async beforeSync(event) {
@@ -221,14 +150,11 @@ export function createServer({ port = 1234, address = '127.0.0.1', dataDir = 'da
           send(200, 'application/json', JSON.stringify({ status: 'ok' }));
         } else if (url.pathname.startsWith('/api/')) {
           const sendJson = (status, data) => send(status, 'application/json', JSON.stringify(data));
-          const token = request.headers.authorization?.match(/^Bearer (.+)$/i)?.[1];
           let id = url.searchParams.get('doc') ?? '';
           if (url.searchParams.has('bucket') || url.searchParams.has('key')) {
             try { id = documentName(url.searchParams.get('bucket'), url.searchParams.get('key')); }
             catch { id = ''; }
           }
-          const authenticated = await identity(token);
-          const actor = validName(id) ? await documentActor(authenticated, id) : authenticated;
           Object.assign(fields, actorFields(actor));
           const version = url.searchParams.get('version');
           const head = url.searchParams.get('head');
@@ -239,14 +165,10 @@ export function createServer({ port = 1234, address = '127.0.0.1', dataDir = 'da
           if (validVersion(head)) fields.expected_version_id = head;
           if (validVersion(before)) fields.before_version_id = before;
 
-          if (!authenticated) {
-            sendJson(401, { error: 'Требуется действующий accessToken' });
-          } else if (!validName(id)) {
+          if (!validName(id)) {
             sendJson(400, { error: 'Некорректное имя документа' });
-          } else if (!actor) {
-            sendJson(403, { error: 'Нет доступа к документу' });
           } else if (request.method === 'GET' && url.pathname === '/api/session') {
-            sendJson(200, { role: actor.role, username: actor.id });
+            sendJson(200, { document: id });
           } else if (request.method === 'POST' && url.pathname === '/api/export') {
             if (postgres) {
               const { text, json, metadata } = await postgres.export(id);
@@ -264,8 +186,6 @@ export function createServer({ port = 1234, address = '127.0.0.1', dataDir = 'da
             }
           } else if (!postgres) {
             sendJson(404, { error: 'История доступна в режиме PostgreSQL' });
-          } else if (actor.role !== 'restorer') {
-            sendJson(403, { error: 'Требуется роль восстановления' });
           } else if (request.method === 'POST' && url.pathname === '/api/deliver') {
             if (!validVersion(version) || !validVersion(head)) sendJson(400, { error: 'Укажите текущую версию' });
             else {
@@ -329,18 +249,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   let stage = 'logging configuration';
   try {
     logger = createLogger();
-    stage = 'ACCESS_TOKEN_VERIFY_SIGNATURE / ACCESS_TOKEN_SECRET: local JWT configuration';
-    const verifySignature = process.env.ACCESS_TOKEN_VERIFY_SIGNATURE ?? 'true';
-    if (!['true', 'false'].includes(verifySignature)) throw new Error('ACCESS_TOKEN_VERIFY_SIGNATURE must be true or false');
-    const auth = {
-      accessTokenSecret: process.env.ACCESS_TOKEN_SECRET,
-      verifySignature: verifySignature === 'true',
-    };
-    const identity = createIdentityLookup(auth);
     stage = 'DATABASE_URL: PostgreSQL connection and schema';
     postgres = process.env.DATABASE_URL ? await connectPostgres({
       connectionString: process.env.DATABASE_URL,
-      ...auth,
       logger,
       versionDebounceMs: Number(process.env.VERSION_DEBOUNCE_MS ?? 30000),
       retentionDays: Number(process.env.DOCUMENT_RETENTION_DAYS ?? 5),
@@ -350,7 +261,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     }) : undefined;
     stage = 'DATA_DIR: local storage (only without DATABASE_URL)';
     const server = createServer({
-      identity,
       postgres,
       logger,
       address: process.env.HOST ?? '127.0.0.1',

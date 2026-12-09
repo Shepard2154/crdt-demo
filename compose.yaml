@@ -8,12 +8,13 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:1234/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
     environment:
       DATABASE_URL: postgresql://crdt_user:crdt_password@postgres:5432/crdt_demo
-      # Временный режим: только декодирование JWT, без проверки подписи.
-      ACCESS_TOKEN_VERIFY_SIGNATURE: "false"
-      # Для проверки подписи включите флаг и задайте общий ключ (32+ байт).
-      ACCESS_TOKEN_SECRET: ""
       LOG_LEVEL: INFO
       SIGNOZ_ENABLED: "false"
       OTEL_SERVICE_NAME: hocuspocus-postgres
@@ -22,6 +23,15 @@ services:
       # Basic Auth корпоративного OTLP proxy/collector, не веб-интерфейса SigNoz.
       SIGNOZ_LOGIN: ""
       SIGNOZ_PASSWORD: ""
+
+  demo:
+    build: ./demo
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      server:
+        condition: service_healthy
 
   postgres:
     image: postgres:16.16-alpine3.24

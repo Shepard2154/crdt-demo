@@ -8,11 +8,7 @@ import * as Y from 'yjs';
 import { createDocumentStore } from '../demo/store.mjs';
 import { seedJSON } from '../src/document-json.mjs';
 import { createServer } from '../src/server.mjs';
-import { createIdentityLookup } from '../src/users.mjs';
-import { accessTokenSecret, signAccessToken } from './auth-fixture.mjs';
 
-const token = signAccessToken({ username: 'test-editor' });
-const identity = createIdentityLookup({ accessTokenSecret });
 const logger = { debug() {}, info() {}, warn() {}, error() {}, async close() {} };
 const ready = store => {
   const state = store.getState();
@@ -36,7 +32,7 @@ async function fixture(t, initial) {
     await writeFile(join(dataDir, 'store.yjs'), Y.encodeStateAsUpdate(doc));
     doc.destroy();
   }
-  const server = createServer({ port: 0, dataDir, identity, logger });
+  const server = createServer({ port: 0, dataDir, logger });
   t.after(async () => {
     for (const store of stores) store.getState().disconnect();
     await server.destroy();
@@ -60,7 +56,7 @@ test('Zustand actions synchronize nested JSON, preserve invalid drafts and expor
   const b = create();
   let notifications = 0;
   a.subscribe(() => notifications++);
-  await Promise.all([a.getState().connect(token), b.getState().connect(token)]);
+  await Promise.all([a.getState().connect(), b.getState().connect()]);
   await waitFor(() => ready(a) && ready(b));
   assert.deepEqual(a.getState().json, initial);
   assert.deepEqual(b.getState().json, initial); // нет повторного предзаполнения массивов
@@ -88,7 +84,7 @@ test('Zustand actions synchronize nested JSON, preserve invalid drafts and expor
 
   a.getState().disconnect();
   assert.equal(a.getState().value, '');
-  await a.getState().connect(token);
+  await a.getState().connect();
   await waitFor(() => ready(a));
   assert.deepEqual(a.getState().json, expected);
 });
@@ -97,11 +93,7 @@ test('text edits pass through the store, preserve Unicode and transform remote s
   const { create } = await fixture(t);
   const a = create();
   const b = create();
-  await a.getState().connect('invalid');
-  assert.equal(a.getState().loginRequired, true);
-  a.getState().edit('must not sync');
-  assert.equal(a.getState().value, '');
-  await Promise.all([a.getState().connect(token), b.getState().connect(token)]);
+  await Promise.all([a.getState().connect(), b.getState().connect()]);
   await waitFor(() => ready(a) && ready(b));
   a.getState().edit('Привет 🙂');
   await waitFor(() => ready(a) && ready(b) && b.getState().value === 'Привет 🙂');
@@ -115,29 +107,28 @@ test('text edits pass through the store, preserve Unicode and transform remote s
   assert.equal(JSON.parse(b.getState().result).text, '✨ Привет 🙃');
 });
 
-test('disconnect ignores a late authentication response without opening a connection', async () => {
+test('disconnect ignores a late session response without opening a connection', async () => {
   let resolve;
   const store = createDocumentStore({ documentId: 'store', websocketUrl: 'ws://unused',
     fetch: () => new Promise(done => { resolve = done; }) });
-  const connecting = store.getState().connect(token);
+  const connecting = store.getState().connect();
   store.getState().disconnect();
-  resolve({ ok: true, json: async () => ({ role: 'editor' }) });
+  resolve({ ok: true, json: async () => ({ document: 'store' }) });
   await connecting;
-  assert.equal(store.getState().role, null);
   assert.equal(store.getState().connected, false);
   assert.equal(store.getState().connecting, false);
 });
 
-test('history, preview, restore and delivery are store actions with authenticated requests and head protection', { timeout: 15_000 }, async t => {
+test('history, preview, restore and delivery are store actions without credentials and with head protection', { timeout: 15_000 }, async t => {
   const { create } = await fixture(t);
   const calls = [];
   const versions = [{ id: 2, revision: 2 }, { id: 1, revision: 1 }];
   const store = create({ fetch: async (url, options) => {
-    assert.equal(options.headers.Authorization, 'Bearer ' + token);
+    assert.equal(options.headers, undefined);
     const parsed = new URL(url);
     calls.push({ path: parsed.pathname, params: parsed.searchParams, method: options.method });
     const data = {
-      '/api/session': { role: 'restorer' },
+      '/api/session': { document: 'store' },
       '/api/history': { versions, head: 2, next: 1 },
       '/api/version': { id: 1, revision: 1, json: { title: 'old' } },
       '/api/restore': { id: 3, revision: 3, restoredFrom: 1 },
@@ -145,7 +136,7 @@ test('history, preview, restore and delivery are store actions with authenticate
     }[parsed.pathname];
     return { ok: true, json: async () => data };
   } });
-  await store.getState().connect(token);
+  await store.getState().connect();
   assert.deepEqual(store.getState().versions, versions);
   store.getState().selectVersion('1');
   await store.getState().previewVersion();

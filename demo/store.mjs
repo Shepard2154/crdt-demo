@@ -4,18 +4,17 @@ import * as Y from 'yjs';
 import { patchJSON } from './document-json.mjs';
 
 const emptySession = {
-  role: null, connected: false, synced: false, pending: false, connecting: false,
-  loginRequired: false, error: '', value: '', json: null, jsonMode: false, inputValid: true,
+  connected: false, synced: false, pending: false, connecting: false,
+  error: '', value: '', json: null, jsonMode: false, inputValid: true,
   selection: { start: 0, end: 0, direction: 'none' },
   exporting: false, result: null, versions: [], selectedVersion: '', historyHead: null,
   nextPage: null, historyBusy: false, historyStatus: '', versionText: null,
 };
 
-// Одна фабрика — одна сессия документа. Y.Doc, provider и токен закрыты внутри store.
+// Одна фабрика — одна сессия документа. Y.Doc и provider закрыты внутри store.
 export function createDocumentStore({ documentId, websocketUrl, apiBase = '', fetch: fetchRequest = globalThis.fetch }) {
   let session = null;
   let generation = 0;
-  let accessToken = '';
   const localEdit = Symbol('store edit');
 
   return createStore((set, get) => {
@@ -24,13 +23,12 @@ export function createDocumentStore({ documentId, websocketUrl, apiBase = '', fe
       session = null;
       previous?.provider?.destroy();
       previous?.doc.destroy();
-      accessToken = '';
     }
 
-    async function request(path, params = {}, method = 'GET', credential = accessToken) {
+    async function request(path, params = {}, method = 'GET') {
       const query = new URLSearchParams({ doc: documentId, ...params });
       const response = await fetchRequest(apiBase + '/api/' + path + '?' + query, {
-        method, headers: credential ? { Authorization: 'Bearer ' + credential } : {},
+        method,
       });
       const data = await response.json();
       if (!response.ok) {
@@ -64,7 +62,7 @@ export function createDocumentStore({ documentId, websocketUrl, apiBase = '', fe
     }
 
     async function withHistory(task) {
-      if (get().historyBusy || get().role !== 'restorer') return;
+      if (get().historyBusy) return;
       const active = generation;
       set({ historyBusy: true });
       try { await task(active); }
@@ -75,19 +73,17 @@ export function createDocumentStore({ documentId, websocketUrl, apiBase = '', fe
     return {
       ...emptySession, documentId,
 
-      async connect(credential = '') {
+      async connect() {
         const active = ++generation;
         release();
         set({ ...emptySession, connecting: true });
         try {
-          const { role } = await request('session', {}, 'GET', credential);
+          await request('session');
           if (active !== generation) return;
-          accessToken = credential;
           const doc = new Y.Doc();
           const text = doc.getText('body');
           const current = { doc, text, provider: null };
           session = current;
-          set({ role });
 
           // Полученные операции публикуются в Zustand; обратной записи в Y.Doc здесь нет.
           doc.on('afterTransaction', transaction => {
@@ -114,7 +110,7 @@ export function createDocumentStore({ documentId, websocketUrl, apiBase = '', fe
           });
 
           current.provider = new HocuspocusProvider({
-            url: websocketUrl, name: documentId, document: doc, token: accessToken,
+            url: websocketUrl, name: documentId, document: doc,
             onStatus({ status }) {
               if (session !== current) return;
               set({ connected: status === 'connected' });
@@ -128,16 +124,15 @@ export function createDocumentStore({ documentId, websocketUrl, apiBase = '', fe
             onUnsyncedChanges() { updateConnection(current); },
             onAuthenticationFailed() {
               if (session !== current) return;
-              set({ error: 'Сервер отклонил подключение к документу', loginRequired: true,
+              set({ error: 'Сервер отклонил подключение к документу',
                 connected: false, synced: false });
             },
           });
-          if (role === 'restorer') await get().loadHistory();
+          await get().loadHistory();
         } catch (error) {
           if (active !== generation) return;
           release();
-          set({ error: error.status === 401 ? 'Войдите для работы с документом' : error.message,
-            loginRequired: true, connected: false, synced: false });
+          set({ error: error.message, connected: false, synced: false });
         } finally {
           if (active === generation) set({ connecting: false });
         }

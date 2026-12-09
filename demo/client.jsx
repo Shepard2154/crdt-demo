@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { useStore } from 'zustand';
 import { createDocumentStore, syncStatus } from './store.mjs';
@@ -16,24 +16,6 @@ const store = createDocumentStore({
 
 function selectionOf(element) {
   return { start: element.selectionStart, end: element.selectionEnd, direction: element.selectionDirection };
-}
-
-function Login() {
-  const visible = useStore(store, state => state.loginRequired);
-  const connecting = useStore(store, state => state.connecting);
-  const connect = useStore(store, state => state.connect);
-  const [token, setToken] = useState('');
-  if (!visible) return null;
-  return <form id="login" onSubmit={async event => {
-    event.preventDefault();
-    await connect(token.trim());
-    setToken('');
-  }}>
-    <label htmlFor="accessToken">accessToken сервиса авторизации</label>
-    <input id="accessToken" type="password" autoComplete="off" required value={token}
-      onChange={event => setToken(event.target.value)} />
-    <button disabled={connecting}>Подключиться</button>
-  </form>;
 }
 
 function Editor() {
@@ -77,7 +59,6 @@ function versionLabel(version) {
 
 function History() {
   const state = useStore(store);
-  if (state.role !== 'restorer') return null;
   const disabled = state.historyBusy || !state.selectedVersion;
   return <section id="history" aria-labelledby="history-title">
     <h2 id="history-title">История версий</h2>
@@ -110,7 +91,6 @@ function App() {
   return <main>
     <h1>Совместный черновик</h1>
     <p id="status" role="status">{status}</p>
-    <Login />
     <Editor />
     <Export />
     <History />

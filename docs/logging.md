@@ -2,9 +2,9 @@
 
 [Руководство PostgreSQL](postgresql.html) · [Документация Hocuspocus](hocuspocus/index.html)
 
-## Индивидуальные пользователи
+## Операторы
 
-Сервер локально декодирует accessToken; в Compose проверка подписи временно выключена (`ACCESS_TOKEN_VERIFY_SIGNATURE: "false"`). При включении флага проверяет JWT HS256 без сетевых запросов. Поле `username` становится ID и именем автора версии. Общий ключ задаётся через `ACCESS_TOKEN_SECRET`; права на документ определяются динамически через `resolveRole` или таблицу PostgreSQL `crdt_document_restorers`. Роль из JWT не используется. Подробности — в [README](../README.md).
+Авторизации и разграничения прав нет: любой оператор может выполнить все действия. В журнале используется общее имя «Оператор» (`actor_id=operator`), персональная идентификация не выполняется. JWT и настройки ACCESS_TOKEN удалены. Подробности — в [README](../README.md).
 
 ## Включение отправки в SigNoz
 
@@ -33,7 +33,7 @@ LOG_LEVEL: INFO
 | Событие | Какие поля искать |
 | --- | --- |
 | `http.request` | Маршрут, метод, HTTP-статус, длительность, `request_id`, пользователь и целевая версия |
-| `ws.authenticated`, `ws.disconnected`, `ws.auth_denied` | `connection_id`, документ, пользователь для подтверждённого подключения |
+| `ws.connected`, `ws.disconnected` | `connection_id`, документ, общее имя оператора |
 | `document.loaded`, `document.version_saved` | Документ, пользователь, текущий и предыдущий ID и номер версии, размер обновления |
 | `document.restored`, `document.restore_conflict` | Пользователь, `request_id`, запрошенная и фактическая текущая версия, ID и номер версии-источника |
 | `document.version_save_failed`, `ws.sync_failed` | Документ, пользователь, версия до ошибки, код ошибки |
@@ -46,7 +46,6 @@ LOG_LEVEL: INFO
 ## Код
 
 - `src/logging.mjs` — формат событий и экспорт OTLP.
-- `src/users.mjs` — проверка подписи accessToken и извлечение username и роли.
 - `src/server.mjs` — получение ID запроса, HTTP-ответы, хуки WebSocket и поля контекста.
 - `src/postgres.mjs` — запись версии с автором, очереди и привязка отката к `request_id`.
 - `src/schema.sql` — миграция и номера версий.

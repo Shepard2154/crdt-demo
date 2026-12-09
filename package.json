@@ -15,7 +15,7 @@
   },
   "scripts": {
     "start": "node src/server.mjs",
-    "test": "node --test tests/demo.test.mjs tests/store.test.mjs tests/logging.test.mjs tests/document-json.test.mjs tests/document-identity.test.mjs tests/startup-error.test.mjs tests/demo-service.test.mjs tests/users.test.mjs",
+    "test": "node --test tests/demo.test.mjs tests/store.test.mjs tests/logging.test.mjs tests/document-json.test.mjs tests/document-identity.test.mjs tests/startup-error.test.mjs",
     "test:postgres": "node --test --test-concurrency=1 tests/postgres.test.mjs tests/lifecycle.test.mjs"
   },
   "private": true,

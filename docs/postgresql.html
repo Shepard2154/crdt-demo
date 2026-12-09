@@ -241,10 +241,10 @@
 <p>Актуальная конфигурация приведена в <a
 href="../README.md">README</a>.</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> compose up <span class="at">--build</span></span></code></pre></div>
-<p>Compose запускает сервер и одну PostgreSQL. База доступна серверу по
-внутренней сети, данные сохраняются в томе <code>pgdata</code>. Роль и
-пароль восстанавливаются также в существующем томе; данные не
-удаляются.</p>
+<p>Compose запускает сервер, PostgreSQL и demo через nginx. База
+доступна серверу по внутренней сети, данные сохраняются в томе
+<code>pgdata</code>. Роль и пароль восстанавливаются также в
+существующем томе; данные не удаляются.</p>
 <p>Для подключения без Compose укажите адрес своей PostgreSQL в
 <code>DATABASE_URL</code> и выполните <code>node src/server.mjs</code>.
 Приложение применяет <code>src/schema.sql</code> автоматически;
@@ -253,9 +253,8 @@ href="../README.md">README</a>.</p>
 <code>crdt_document_versions</code> — историю с debounce. Проверенные
 JSON-снимки сохраняются в <code>crdt_verified_documents</code> и
 остаются после удаления рабочего документа по сроку хранения. Поля
-<code>actor_id</code> и <code>actor_name</code> заполняются из
-<code>username</code> декодированного accessToken (проверка подписи
-зависит от ACCESS_TOKEN_VERIFY_SIGNATURE).</p>
+<code>actor_id</code> и <code>actor_name</code> содержат общее имя
+оператора. Авторизации и разграничения прав нет.</p>
 <p>Все тесты находятся в <code>tests/</code>. Для интеграционных тестов
 используйте отдельную базу:</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">npm</span> test</span>

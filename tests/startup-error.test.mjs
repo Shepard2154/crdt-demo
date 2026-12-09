@@ -29,7 +29,7 @@ test('startup diagnostics redact passwords, tokens and database URLs', () => {
 test('CLI reports configuration failures even before logger initialization', () => {
   for (const [extra, expected] of [
     [{ SIGNOZ_ENABLED: 'invalid' }, /SIGNOZ_ENABLED must be true or false/],
-    [{ SIGNOZ_ENABLED: 'false', ACCESS_TOKEN_VERIFY_SIGNATURE: 'true', ACCESS_TOKEN_SECRET: '' }, /ACCESS_TOKEN_SECRET: HS256 requires/],
+    [{ SIGNOZ_ENABLED: 'true', SIGNOZ_LOGIN: 'incomplete', SIGNOZ_PASSWORD: '', OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: 'http://localhost:4318/v1/logs' }, /Configure both SIGNOZ_LOGIN/],
   ]) {
     const result = spawnSync(process.execPath, ['src/server.mjs'], {
       encoding: 'utf8', env: { ...process.env, ...extra }, timeout: 5000,

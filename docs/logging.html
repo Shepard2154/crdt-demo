@@ -240,16 +240,12 @@
 <h1 id="журнал-версий-и-signoz">Журнал версий и SigNoz</h1>
 <p><a href="postgresql.html">Руководство PostgreSQL</a> · <a
 href="hocuspocus/index.html">Документация Hocuspocus</a></p>
-<h2 id="индивидуальные-пользователи">Индивидуальные пользователи</h2>
-<p>Сервер локально декодирует accessToken; в Compose проверка подписи
-временно выключена
-(<code>ACCESS_TOKEN_VERIFY_SIGNATURE: "false"</code>). При включении
-флага проверяет JWT HS256 без сетевых запросов. Поле
-<code>username</code> становится ID и именем автора версии. Общий ключ
-задаётся через <code>ACCESS_TOKEN_SECRET</code>; права на документ
-определяются динамически через <code>resolveRole</code> или таблицу
-PostgreSQL <code>crdt_document_restorers</code>. Роль из JWT не
-используется. Подробности — в <a href="../README.md">README</a>.</p>
+<h2 id="операторы">Операторы</h2>
+<p>Авторизации и разграничения прав нет: любой оператор может выполнить
+все действия. В журнале используется общее имя «Оператор»
+(<code>actor_id=operator</code>), персональная идентификация не
+выполняется. JWT и настройки ACCESS_TOKEN удалены. Подробности — в <a
+href="../README.md">README</a>.</p>
 <h2 id="включение-отправки-в-signoz">Включение отправки в SigNoz</h2>
 <p>Журнал всегда пишется строками JSON в stdout. Все параметры
 локального корпоративного SigNoz находятся в <code>environment</code>
@@ -319,10 +315,8 @@ OTLP-записи, остальные поля доступны как атри�
 пользователь и целевая версия</td>
 </tr>
 <tr>
-<td><code>ws.authenticated</code>, <code>ws.disconnected</code>,
-<code>ws.auth_denied</code></td>
-<td><code>connection_id</code>, документ, пользователь для
-подтверждённого подключения</td>
+<td><code>ws.connected</code>, <code>ws.disconnected</code></td>
+<td><code>connection_id</code>, документ, общее имя оператора</td>
 </tr>
 <tr>
 <td><code>document.loaded</code>,
@@ -361,8 +355,6 @@ SigNoz. Для переноса без интернета образ или ус
 <h2 id="код">Код</h2>
 <ul>
 <li><code>src/logging.mjs</code> — формат событий и экспорт OTLP.</li>
-<li><code>src/users.mjs</code> — проверка подписи accessToken и
-извлечение username и роли.</li>
 <li><code>src/server.mjs</code> — получение ID запроса, HTTP-ответы,
 хуки WebSocket и поля контекста.</li>
 <li><code>src/postgres.mjs</code> — запись версии с автором, очереди и

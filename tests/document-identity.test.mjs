@@ -26,10 +26,7 @@ test('HTTP bucket/key addresses the same canonical room as WebSocket clients', a
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
   const directory = mkdtempSync(join(tmpdir(), 'crdt-location-'));
-  const seen = [];
   const server = createServer({ port: 0, dataDir: directory,
-    identity: () => ({ id: 'tester', name: 'tester' }),
-    resolveRole: ({ documentId }) => { seen.push(documentId); return 'editor'; },
   });
   t.after(async () => { await server.destroy(); rmSync(directory, { recursive: true }); });
   await server.listen();
@@ -37,6 +34,7 @@ test('HTTP bucket/key addresses the same canonical room as WebSocket clients', a
   const name = documentName('bucket', 'folder/file &.json');
   assert.equal((await fetch(base + '/api/session?' + name)).status, 200);
   assert.equal((await fetch(base + '/api/session?' + new URLSearchParams({ doc: name }))).status, 200);
-  assert.deepEqual(seen, [name, name]);
+  const response = await fetch(base + '/api/session?' + name);
+  assert.deepEqual(await response.json(), { document: name });
   assert.equal((await fetch(base + '/api/session?bucket=bucket')).status, 400);
 });
